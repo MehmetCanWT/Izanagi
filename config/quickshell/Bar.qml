@@ -24,7 +24,14 @@ PanelWindow {
     property bool batCharging: false
     property bool dndOn: false
     property int notifCount: 0
+    property bool wakeLockOn: false
     property int wsRev: 0
+
+    function togglePopup(target) {
+        const all = ["calendar", "audio", "brightness", "wifi", "bluetooth", "battery", "notifications", "power"]
+        const others = all.filter(t => t !== target).join(" ")
+        Quickshell.execDetached(["sh", "-c", "for t in " + others + "; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call " + target + " toggle"])
+    }
 
     Connections {
         target: Hyprland
@@ -244,7 +251,7 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Quickshell.execDetached(["sh", "-c", "for t in wifi bluetooth audio brightness battery; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call calendar toggle"])
+                    onClicked: bar.togglePopup("calendar")
                 }
             }
 
@@ -363,7 +370,7 @@ PanelWindow {
                         if (mouse.button === Qt.MiddleButton || mouse.button === Qt.RightButton) {
                             bar.runAction("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
                         } else {
-                            Quickshell.execDetached(["sh", "-c", "for t in wifi bluetooth brightness calendar battery; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call audio toggle"])
+                            bar.togglePopup("audio")
                         }
                     }
                     onWheel: (wheel) => {
@@ -391,7 +398,7 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Quickshell.execDetached(["sh", "-c", "for t in wifi bluetooth audio calendar battery; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call brightness toggle"])
+                    onClicked: bar.togglePopup("brightness")
                     onWheel: (wheel) => {
                         if (wheel.angleDelta.y > 0) bar.runAction("brightnessctl -q set +5%")
                         else bar.runAction("m=$(($(brightnessctl m)/100)); [ $m -lt 1 ] && m=1; brightnessctl -q --min-value=$m set 5%-")
@@ -417,7 +424,7 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Quickshell.execDetached(["sh", "-c", "for t in bluetooth audio brightness calendar battery; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call wifi toggle"])
+                    onClicked: bar.togglePopup("wifi")
                 }
             }
 
@@ -439,7 +446,7 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Quickshell.execDetached(["sh", "-c", "for t in wifi audio brightness calendar battery; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call bluetooth toggle"])
+                    onClicked: bar.togglePopup("bluetooth")
                 }
             }
 
@@ -448,21 +455,28 @@ PanelWindow {
                 Layout.preferredWidth: batLabel.implicitWidth + 16
                 Layout.preferredHeight: 22
                 radius: 6
-                color: Theme.surfaceAlt
+                color: bar.wakeLockOn ? Theme.primaryContainer : Theme.surfaceAlt
                 clip: true
 
                 Text {
                     id: batLabel
                     anchors.centerIn: parent
-                    text: (bar.batCharging ? "󰂄 " : (bar.batPct <= 20 ? "󰁺 " : "󰁹 ")) + bar.batPct + "%"
+                    text: (bar.wakeLockOn ? "󰅶 " : (bar.batCharging ? "󰂄 " : (bar.batPct <= 20 ? "󰁺 " : "󰁹 "))) + bar.batPct + "%"
                     font.family: Theme.fontFamily
                     font.pixelSize: 12
-                    color: (!bar.batCharging && bar.batPct <= 20) ? Theme.error : "#ffffff"
+                    color: bar.wakeLockOn ? Theme.accent : ((!bar.batCharging && bar.batPct <= 20) ? Theme.error : "#ffffff")
                 }
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Quickshell.execDetached(["sh", "-c", "for t in wifi bluetooth audio brightness calendar power notifications; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call battery toggle"])
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: (mouse) => {
+                        if (mouse.button === Qt.RightButton) {
+                            Quickshell.execDetached(["qs", "ipc", "call", "battery", "toggleWakeLock"])
+                        } else {
+                            bar.togglePopup("battery")
+                        }
+                    }
                 }
             }
 
@@ -489,7 +503,7 @@ PanelWindow {
                         if (mouse.button === Qt.RightButton) {
                             Quickshell.execDetached(["qs", "ipc", "call", "notifications", "toggleDnd"])
                         } else {
-                            Quickshell.execDetached(["sh", "-c", "for t in wifi bluetooth audio brightness calendar battery power; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call notifications toggle"])
+                            bar.togglePopup("notifications")
                         }
                     }
                 }
@@ -513,7 +527,7 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: Quickshell.execDetached(["sh", "-c", "for t in wifi bluetooth audio brightness calendar battery; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call power toggle"])
+                    onClicked: bar.togglePopup("power")
                 }
             }
         }

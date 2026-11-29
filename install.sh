@@ -10,8 +10,8 @@ echo "==> Setting up Izanagi from: $SCRIPT_DIR"
 
 mkdir -p "$HOME/.local/bin" "$HOME/.config"
 
-for pkg in quickshell matugen; do
-    if ! command -v "$pkg" >/dev/null 2>&1; then
+for pkg in quickshell matugen swayimg mpvpaper hyprsunset hypridle jq cliphist wl-clipboard brightnessctl playerctl; do
+    if ! command -v "$pkg" >/dev/null 2>&1 && ! pacman -Qi "$pkg" >/dev/null 2>&1; then
         if command -v pacman >/dev/null 2>&1; then
             echo "==> Installing $pkg via pacman..."
             sudo pacman -S --needed "$pkg"
@@ -64,12 +64,13 @@ link_config "$SCRIPT_DIR/config/matugen"    "$HOME/.config/matugen"
 link_config "$SCRIPT_DIR/config/quickshell" "$HOME/.config/quickshell"
 link_config "$SCRIPT_DIR/config/rustfetch"  "$HOME/.config/rustfetch"
 link_config "$SCRIPT_DIR/config/swayimg"    "$HOME/.config/swayimg"
-mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"
+mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.config/luciole"
 link_config "$SCRIPT_DIR/config/gtk-3.0/settings.ini" "$HOME/.config/gtk-3.0/settings.ini"
 link_config "$SCRIPT_DIR/config/gtk-4.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"
 
-# Ensure fallback hyprlock-colors.conf exists before first matugen run
-touch "$SCRIPT_DIR/config/hypr/configs/hyprlock-colors.conf"
+if command -v xdg-mime >/dev/null 2>&1 && [ -f /usr/share/applications/swayimg.desktop ]; then
+    xdg-mime default swayimg.desktop image/png image/jpeg image/webp image/gif image/bmp image/tiff image/avif image/jxl || true
+fi
 
 # Install & enable Hyprland plugins via hyprpm
 if command -v hyprpm >/dev/null 2>&1; then

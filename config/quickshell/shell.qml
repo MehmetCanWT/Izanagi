@@ -6,6 +6,7 @@ ShellRoot {
         id: bar
         dndOn: notif.dnd
         notifCount: notif.history.length
+        wakeLockOn: batMenu.wakeLock
     }
     WallpaperPicker {}
     Notifications { id: notif }
@@ -16,7 +17,7 @@ ShellRoot {
     BrightnessMenu { onChanged: bar.refreshStats() }
     Osd {}
     CalendarMediaMenu {}
-    BatteryMenu { onChanged: bar.refreshStats() }
+    BatteryMenu { id: batMenu; onChanged: bar.refreshStats() }
     ClipboardMenu {}
     KeybindsMenu {}
     DesktopClock {}

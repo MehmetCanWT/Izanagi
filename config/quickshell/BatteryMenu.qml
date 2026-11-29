@@ -15,8 +15,15 @@ Scope {
     property string limitPath: ""
     property string limitType: "" // "bool" (health_mode / battery_limiter) or "pct" (charge_control_end_threshold)
     property bool limitEnabled: false
+    property bool wakeLock: false
     property string statusMsg: ""
     signal changed()
+
+    Process {
+        id: inhibitProc
+        running: root.wakeLock
+        command: ["systemd-inhibit", "--what=idle", "--who=Izanagi", "--why=WakeLock", "sleep", "infinity"]
+    }
 
     IpcHandler {
         target: "battery"
@@ -35,6 +42,9 @@ Scope {
                 return true
             }
             return false
+        }
+        function toggleWakeLock(): void {
+            root.wakeLock = !root.wakeLock
         }
     }
 
@@ -310,6 +320,62 @@ Scope {
                                 anchors.fill: parent
                                 enabled: root.limitPath.length > 0
                                 onClicked: root.toggleBatteryLimit()
+                            }
+                        }
+                    }
+                }
+
+                // Wake Lock (Caffeine - prevents hypridle auto-lock)
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 44
+                    radius: 10
+                    color: Theme.surfaceContainer
+
+                    RowLayout {
+                        anchors {
+                            fill: parent
+                            leftMargin: 10
+                            rightMargin: 10
+                        }
+                        spacing: 8
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Text {
+                                text: "󰅶  Wake Lock"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: root.wakeLock ? Theme.accent : "#ffffff"
+                            }
+                            Text {
+                                text: root.wakeLock ? "Auto-lock disabled" : "Prevent screen auto-lock"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                color: Theme.textDim
+                            }
+                        }
+
+                        Rectangle {
+                            width: 46
+                            height: 24
+                            radius: 12
+                            color: root.wakeLock ? Theme.accent : Theme.surfaceContainerHigh
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.wakeLock ? "ON" : "OFF"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: root.wakeLock ? Theme.onPrimary : "#ffffff"
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: root.wakeLock = !root.wakeLock
                             }
                         }
                     }

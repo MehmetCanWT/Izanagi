@@ -1,14 +1,15 @@
 # Generated dynamic theme & runtime cache files
 config/quickshell/colors.json
 config/hypr/configs/theme.lua
-config/hypr/configs/hyprlock-colors.conf
 config/hypr/hyprpaper.conf
 config/ghostty/theme.ghostty
 config/gtk-3.0/colors.css
 config/gtk-4.0/colors.css
 config/rustfetch/logos/*.color
 
-# Backups, logs & OS noise
+# Python bytecode, backups, logs & OS noise
+__pycache__/
+*.pyc
 *.bak
 *.log
 .DS_Store
