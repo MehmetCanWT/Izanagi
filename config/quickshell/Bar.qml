@@ -455,7 +455,9 @@ PanelWindow {
                 Layout.preferredWidth: batLabel.implicitWidth + 16
                 Layout.preferredHeight: 22
                 radius: 6
-                color: bar.wakeLockOn ? Theme.primaryContainer : Theme.surfaceAlt
+                color: Theme.surfaceAlt
+                border.width: bar.wakeLockOn ? 1 : 0
+                border.color: Theme.accent
                 clip: true
 
                 Text {
@@ -484,7 +486,9 @@ PanelWindow {
                 Layout.preferredWidth: notifLabel.implicitWidth + 14
                 Layout.preferredHeight: 22
                 radius: 6
-                color: bar.dndOn ? Theme.primaryContainer : Theme.surfaceAlt
+                color: Theme.surfaceAlt
+                border.width: bar.dndOn ? 1 : 0
+                border.color: Theme.accent
                 clip: true
 
                 Text {

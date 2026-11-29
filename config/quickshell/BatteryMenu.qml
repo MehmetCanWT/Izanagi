@@ -266,6 +266,63 @@ Scope {
                     }
                 }
 
+                // Wake Lock (Caffeine - prevents hypridle auto-lock)
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 44
+                    radius: 10
+                    color: Theme.surfaceContainer
+
+                    RowLayout {
+                        anchors {
+                            fill: parent
+                            leftMargin: 10
+                            rightMargin: 10
+                        }
+                        spacing: 8
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Text {
+                                text: "󰅶  Wake Lock"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: root.wakeLock ? Theme.accent : "#ffffff"
+                            }
+                            Text {
+                                text: root.wakeLock ? "Auto-lock disabled" : "Prevent screen auto-lock"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                color: Theme.textDim
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 48
+                            Layout.preferredHeight: 24
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: 12
+                            color: root.wakeLock ? Theme.accent : Theme.surfaceContainerHigh
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.wakeLock ? "ON" : "OFF"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: root.wakeLock ? Theme.onPrimary : "#ffffff"
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: root.wakeLock = !root.wakeLock
+                            }
+                        }
+                    }
+                }
+
                 // 80% Battery Lock (Acer Nitro)
                 Rectangle {
                     Layout.fillWidth: true
@@ -301,8 +358,9 @@ Scope {
 
                         Rectangle {
                             enabled: root.limitPath.length > 0
-                            width: 46
-                            height: 24
+                            Layout.preferredWidth: 48
+                            Layout.preferredHeight: 24
+                            Layout.alignment: Qt.AlignVCenter
                             radius: 12
                             opacity: enabled ? 1.0 : 0.4
                             color: root.limitEnabled ? Theme.accent : Theme.surfaceContainerHigh
@@ -320,62 +378,6 @@ Scope {
                                 anchors.fill: parent
                                 enabled: root.limitPath.length > 0
                                 onClicked: root.toggleBatteryLimit()
-                            }
-                        }
-                    }
-                }
-
-                // Wake Lock (Caffeine - prevents hypridle auto-lock)
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 44
-                    radius: 10
-                    color: Theme.surfaceContainer
-
-                    RowLayout {
-                        anchors {
-                            fill: parent
-                            leftMargin: 10
-                            rightMargin: 10
-                        }
-                        spacing: 8
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
-                            Text {
-                                text: "󰅶  Wake Lock"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 12
-                                font.bold: true
-                                color: root.wakeLock ? Theme.accent : "#ffffff"
-                            }
-                            Text {
-                                text: root.wakeLock ? "Auto-lock disabled" : "Prevent screen auto-lock"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                color: Theme.textDim
-                            }
-                        }
-
-                        Rectangle {
-                            width: 46
-                            height: 24
-                            radius: 12
-                            color: root.wakeLock ? Theme.accent : Theme.surfaceContainerHigh
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.wakeLock ? "ON" : "OFF"
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: root.wakeLock ? Theme.onPrimary : "#ffffff"
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: root.wakeLock = !root.wakeLock
                             }
                         }
                     }
