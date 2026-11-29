@@ -54,13 +54,15 @@ hl.config({
     },
 
     misc = {
-        force_default_wallpaper  = 0,
-        disable_hyprland_logo    = true,
-        disable_splash_rendering = true,
-        col                      = { splash = 0x00000000 },
-        background_color         = 0x11111b,
-        middle_click_paste       = true,
-        enable_anr_dialog        = false,
+        force_default_wallpaper   = 0,
+        disable_hyprland_logo     = true,
+        disable_splash_rendering  = true,
+        col                       = { splash = 0x00000000 },
+        background_color          = 0x11111b,
+        middle_click_paste        = true,
+        enable_anr_dialog         = false,
+        focus_on_activate         = true,
+        on_focus_under_fullscreen = 2,
     },
 
     layers = {

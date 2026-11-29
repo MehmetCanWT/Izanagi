@@ -2,10 +2,13 @@
 
 hl.config({
     input = {
-        kb_layout     = "us",
-        follow_mouse  = 1,
-        sensitivity   = 0,
-        accel_profile = "flat",
+        kb_layout                   = "us",
+        follow_mouse                = 1,
+        mouse_refocus               = true,
+        float_switch_override_focus = 2,
+        focus_on_close              = 1,
+        sensitivity                 = 0,
+        accel_profile               = "flat",
 
         touchpad = {
             natural_scroll = true,

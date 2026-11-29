@@ -62,8 +62,9 @@ Scope {
         }
         const vals = filteredModel.values
         if (vals.length > 0 && appList.currentIndex >= 0 && appList.currentIndex < vals.length) {
-            vals[appList.currentIndex].execute()
+            const app = vals[appList.currentIndex]
             root.open = false
+            app.execute()
         }
     }
 
@@ -315,8 +316,9 @@ Scope {
                             hoverEnabled: true
                             onEntered: appList.currentIndex = index
                             onClicked: {
-                                modelData.execute()
+                                const app = modelData
                                 root.open = false
+                                app.execute()
                             }
                         }
                     }
