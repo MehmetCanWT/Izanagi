@@ -10,7 +10,7 @@ echo "==> Setting up Izanagi from: $SCRIPT_DIR"
 
 mkdir -p "$HOME/.local/bin" "$HOME/.config"
 
-for pkg in quickshell matugen swayimg hyprsunset hypridle jq cliphist wl-clipboard brightnessctl playerctl; do
+for pkg in quickshell matugen adw-gtk-theme swayimg hyprsunset hypridle jq cliphist wl-clipboard brightnessctl playerctl; do
     if ! command -v "$pkg" >/dev/null 2>&1 && ! pacman -Qi "$pkg" >/dev/null 2>&1; then
         if command -v pacman >/dev/null 2>&1; then
             echo "==> Installing $pkg via pacman..."
