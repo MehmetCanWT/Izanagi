@@ -8,6 +8,7 @@ import "../components"
 Scope {
     id: root
     property bool open: false
+    property real anchorX: -1
     property int brightPct: 100
     property bool nightLightOn: false
     property int nightTemp: 4000
@@ -94,6 +95,7 @@ Scope {
 
     PopupWindow {
         open: root.open
+        anchorX: root.anchorX
         panelWidth: 320
         spacing: 12
         onCloseRequested: root.open = false

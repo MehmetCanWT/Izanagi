@@ -8,6 +8,7 @@ import "../components"
 Scope {
     id: root
     property bool open: false
+    property real anchorX: -1
     property date currentDate: new Date()
     property string mediaTitle: ""
     property string mediaArtist: ""
@@ -89,6 +90,7 @@ Scope {
 
     PopupWindow {
         open: root.open
+        anchorX: root.anchorX
         panelWidth: 310
         alignLeft: true
         spacing: 10

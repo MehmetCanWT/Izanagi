@@ -8,6 +8,7 @@ import "../components"
 Scope {
     id: root
     property bool open: false
+    property real anchorX: -1
     property int capacity: 0
     property string batStatus: "Unknown"
     property string powerProfile: "balanced"
@@ -136,6 +137,7 @@ Scope {
 
     PopupWindow {
         open: root.open
+        anchorX: root.anchorX
         panelWidth: 340
         spacing: 12
         onCloseRequested: root.open = false

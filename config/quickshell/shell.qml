@@ -27,8 +27,8 @@ ShellRoot {
     Launcher {}
     WifiMenu { id: wifiMenu; onChanged: bar.refreshStats() }
     BluetoothMenu { id: btMenu; onChanged: bar.refreshStats() }
-    AudioMenu { id: audioMenu; onChanged: bar.refreshStats() }
-    BrightnessMenu { id: brightMenu; onChanged: bar.refreshStats() }
+    AudioMenu { id: audioMenu; onChanged: bar.scheduleFastRefresh() }
+    BrightnessMenu { id: brightMenu; onChanged: bar.scheduleFastRefresh() }
     Osd {}
     CalendarMediaMenu { id: calMenu }
     BatteryMenu { id: batMenu; onChanged: bar.refreshStats() }

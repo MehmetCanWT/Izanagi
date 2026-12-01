@@ -8,6 +8,7 @@ import "../components"
 Scope {
     id: root
     property bool open: false
+    property real anchorX: -1
     property bool wifiEnabled: true
     property bool scanning: false
     property var networks: []
@@ -125,6 +126,7 @@ Scope {
 
     PopupWindow {
         open: root.open
+        anchorX: root.anchorX
         panelWidth: 340
         maxPanelHeight: 440
         spacing: 10

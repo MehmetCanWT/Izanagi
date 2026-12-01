@@ -11,6 +11,7 @@ Scope {
     id: root
     property bool dnd: false
     property bool historyOpen: false
+    property real anchorX: -1
     property var history: []
 
     onHistoryOpenChanged: {
@@ -136,6 +137,7 @@ Scope {
     // Notification History & DND Center
     PopupWindow {
         open: root.historyOpen
+        anchorX: root.anchorX
         panelWidth: 360
         maxPanelHeight: 480
         spacing: 10

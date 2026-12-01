@@ -10,6 +10,7 @@ PanelWindow {
     property int panelWidth: 340
     property int maxPanelHeight: 0
     property bool alignLeft: false
+    property real anchorX: -1
     property int spacing: 10
     default property alias content: col.data
     signal closeRequested()
@@ -32,14 +33,10 @@ PanelWindow {
 
     Rectangle {
         id: card
-        anchors {
-            top: parent.top
-            left: popup.alignLeft ? parent.left : undefined
-            right: popup.alignLeft ? undefined : parent.right
-            topMargin: 42
-            leftMargin: popup.alignLeft ? 10 : 0
-            rightMargin: popup.alignLeft ? 0 : 10
-        }
+        x: popup.anchorX >= 0
+            ? Math.max(8, Math.min(Math.max(8, popup.width - width - 8), Math.round(popup.anchorX - width / 2)))
+            : (popup.alignLeft ? 10 : Math.max(8, popup.width - width - 10))
+        y: 42
         width: popup.panelWidth
         height: popup.maxPanelHeight > 0
             ? Math.min(popup.maxPanelHeight, col.implicitHeight + 24)
@@ -51,7 +48,7 @@ PanelWindow {
         focus: popup.open
         opacity: popup.open ? 1.0 : 0.0
         scale: popup.open ? 1.0 : 0.96
-        transformOrigin: popup.alignLeft ? Item.TopLeft : Item.TopRight
+        transformOrigin: popup.anchorX >= 0 ? Item.Top : (popup.alignLeft ? Item.TopLeft : Item.TopRight)
 
         Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }

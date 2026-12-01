@@ -17,6 +17,7 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: "transparent"
 
+    property bool wifiRadio: true
     property bool wifiOn: false
     property bool btOn: false
     property int volPct: 0
@@ -31,7 +32,36 @@ PanelWindow {
     property bool pendingFastRefresh: false
     property var menus: ({})
 
+    function anchorItemFor(target) {
+        if (target === "calendar") return clockPill
+        if (target === "audio") return audioPill
+        if (target === "brightness") return brightPill
+        if (target === "wifi") return wifiPill
+        if (target === "bluetooth") return btPill
+        if (target === "battery") return batPill
+        if (target === "notifications") return notifPill
+        return null
+    }
+
+    function syncMenuAnchor(target) {
+        const menu = bar.menus[target]
+        const item = bar.anchorItemFor(target)
+        if (menu && item && item.width > 0 && menu.anchorX !== undefined) {
+            menu.anchorX = item.mapToItem(null, item.width / 2, 0).x
+        }
+    }
+
+    function syncAllAnchors() {
+        const targets = ["calendar", "audio", "brightness", "wifi", "bluetooth", "battery", "notifications"]
+        for (let i = 0; i < targets.length; i++) {
+            bar.syncMenuAnchor(targets[i])
+        }
+    }
+
+    onWidthChanged: Qt.callLater(bar.syncAllAnchors)
+
     function togglePopup(target) {
+        bar.syncAllAnchors()
         const keys = Object.keys(bar.menus)
         for (let i = 0; i < keys.length; i++) {
             const k = keys[i]
@@ -112,6 +142,10 @@ PanelWindow {
         if (!statsProc.running) statsProc.running = true
     }
 
+    function scheduleFastRefresh() {
+        fastRefreshTimer.restart()
+    }
+
     function runAction(cmd) {
         Quickshell.execDetached(["sh", "-c", cmd])
         fastRefreshTimer.restart()
@@ -170,21 +204,25 @@ PanelWindow {
         id: statsProc
         command: [
             "sh", "-c",
-            "wifi=$(nmcli -t -f TYPE,STATE dev 2>/dev/null | awk -F: '$1==\"wifi\" && $2==\"connected\"{print 1; exit}'); " +
-            "bt=$(timeout 2 bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'); " +
+            "radio=$(nmcli radio wifi 2>/dev/null); " +
+            "conn=$(nmcli -t -f TYPE,STATE dev 2>/dev/null | awk -F: '$1==\"wifi\" && $2==\"connected\"{print 1; exit}'); " +
+            "bt=$(timeout 1 bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'); " +
             "bat_cap=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1); " +
             "bat_st=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1); " +
-            "printf '%s\\n%s\\n%s\\n%s\\n' \"$wifi\" \"$bt\" \"$bat_cap\" \"$bat_st\""
+            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n' \"$radio\" \"$conn\" \"$bt\" \"$bat_cap\" \"$bat_st\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = this.text.split("\n")
-                bar.wifiOn = (lines[0] || "").trim().length > 0
-                bar.btOn = (lines[1] || "").trim() === "yes"
+                const radio = (lines[0] || "").trim()
+                if (radio.length > 0) bar.wifiRadio = radio === "enabled"
+                bar.wifiOn = (lines[1] || "").trim().length > 0
+                bar.btOn = (lines[2] || "").trim() === "yes"
 
-                const bc = parseInt((lines[2] || "").trim(), 10)
+                const bc = parseInt((lines[3] || "").trim(), 10)
                 bar.batPct = isNaN(bc) ? -1 : bc
-                bar.batCharging = (lines[3] || "").trim() === "Charging"
+                bar.batCharging = (lines[4] || "").trim() === "Charging"
+                Qt.callLater(bar.syncAllAnchors)
             }
         }
     }
@@ -218,6 +256,7 @@ PanelWindow {
 
             // Left: Date & Time + Workspaces
             Rectangle {
+                id: clockPill
                 Layout.preferredWidth: clockLabel.implicitWidth + 12
                 Layout.preferredHeight: 22
                 radius: 6
@@ -250,76 +289,69 @@ PanelWindow {
             BarTray { anchorWindow: bar }
 
             BarPill {
+                id: audioPill
                 horizontalPadding: 16
                 text: (bar.volMuted ? "󰖁 " : "󰕾 ") + bar.volPct + "%"
                 textColor: bar.volMuted ? Theme.error : "#ffffff"
-                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.MiddleButton || mouse.button === Qt.RightButton) {
-                        bar.runAction("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
-                    } else {
-                        bar.togglePopup("audio")
-                    }
-                }
+                onClicked: bar.togglePopup("audio")
                 onWheeled: (wheel) => {
-                    if (wheel.angleDelta.y > 0) bar.runAction("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+")
-                    else bar.runAction("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
+                    if (wheel.angleDelta.y > 0) {
+                        bar.volPct = Math.min(100, bar.volPct + 5)
+                        bar.runAction("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+")
+                    } else {
+                        bar.volPct = Math.max(0, bar.volPct - 5)
+                        bar.runAction("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
+                    }
                 }
             }
 
             BarPill {
+                id: brightPill
                 horizontalPadding: 16
                 text: "󰃠 " + bar.brightPct + "%"
                 onClicked: bar.togglePopup("brightness")
                 onWheeled: (wheel) => {
-                    if (wheel.angleDelta.y > 0) bar.runAction("brightnessctl -q set +5%")
-                    else bar.runAction("m=$(($(brightnessctl m)/100)); [ $m -lt 1 ] && m=1; brightnessctl -q --min-value=$m set 5%-")
+                    if (wheel.angleDelta.y > 0) {
+                        bar.brightPct = Math.min(100, bar.brightPct + 5)
+                        bar.runAction("brightnessctl -q set +5%")
+                    } else {
+                        bar.brightPct = Math.max(1, bar.brightPct - 5)
+                        bar.runAction("m=$(($(brightnessctl m)/100)); [ $m -lt 1 ] && m=1; brightnessctl -q --min-value=$m set 5%-")
+                    }
                 }
             }
 
             BarPill {
+                id: wifiPill
                 horizontalPadding: 16
-                text: bar.wifiOn ? "󰤨  Wi-Fi" : "󰤭  Off"
-                textColor: bar.wifiOn ? "#ffffff" : Theme.textDim
+                text: !bar.wifiRadio ? "󰤭  Off" : (bar.wifiOn ? "󰤨  Wi-Fi" : "󰤩  Wi-Fi")
+                textColor: (bar.wifiRadio && bar.wifiOn) ? "#ffffff" : Theme.textDim
                 onClicked: bar.togglePopup("wifi")
             }
 
             BarPill {
+                id: btPill
                 text: bar.btOn ? "󰂯" : "󰂲"
                 textColor: bar.btOn ? Theme.accent : Theme.textDim
                 onClicked: bar.togglePopup("bluetooth")
             }
 
             BarPill {
+                id: batPill
                 visible: bar.batPct >= 0
                 horizontalPadding: 16
                 highlighted: bar.wakeLockOn
                 text: (bar.wakeLockOn ? "󰅶 " : (bar.batCharging ? "󰂄 " : (bar.batPct <= 20 ? "󰁺 " : "󰁹 "))) + bar.batPct + "%"
                 textColor: bar.wakeLockOn ? Theme.accent : ((!bar.batCharging && bar.batPct <= 20) ? Theme.error : "#ffffff")
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        if (bar.menus.battery) bar.menus.battery.wakeLock = !bar.menus.battery.wakeLock
-                        else Quickshell.execDetached(["qs", "ipc", "call", "battery", "toggleWakeLock"])
-                    } else {
-                        bar.togglePopup("battery")
-                    }
-                }
+                onClicked: bar.togglePopup("battery")
             }
 
             BarPill {
+                id: notifPill
                 highlighted: bar.dndOn
                 text: (bar.dndOn ? "󰂛" : "󰂚") + (bar.notifCount > 0 ? (" " + bar.notifCount) : "")
                 textColor: bar.dndOn ? Theme.accent : "#ffffff"
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        if (bar.menus.notifications) bar.menus.notifications.dnd = !bar.menus.notifications.dnd
-                        else Quickshell.execDetached(["qs", "ipc", "call", "notifications", "toggleDnd"])
-                    } else {
-                        bar.togglePopup("notifications")
-                    }
-                }
+                onClicked: bar.togglePopup("notifications")
             }
 
             BarPill {

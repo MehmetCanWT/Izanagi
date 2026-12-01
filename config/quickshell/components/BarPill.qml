@@ -21,7 +21,6 @@ Rectangle {
     clip: true
 
     Behavior on color { ColorAnimation { duration: 110 } }
-    Behavior on Layout.preferredWidth { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
 
     Text {
         id: label
