@@ -88,8 +88,19 @@ PanelWindow {
         return items
     }
 
+    property bool pendingFastRefresh: false
+
+    function refreshFastStats() {
+        if (fastStatsProc.running) {
+            bar.pendingFastRefresh = true
+        } else {
+            fastStatsProc.running = true
+        }
+    }
+
     function refreshStats() {
-        statsProc.running = true
+        bar.refreshFastStats()
+        if (!statsProc.running) statsProc.running = true
     }
 
     SystemClock {
@@ -105,17 +116,51 @@ PanelWindow {
         onTriggered: bar.refreshStats()
     }
 
+    Timer {
+        id: fastRefreshTimer
+        interval: 80
+        repeat: false
+        onTriggered: bar.refreshFastStats()
+    }
+
+    Process {
+        id: fastStatsProc
+        command: [
+            "sh", "-c",
+            "vol=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null); " +
+            "br=$(brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d '%'); " +
+            "printf '%s\\n%s\\n' \"$vol\" \"$br\""
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = this.text.split("\n")
+                const volLine = (lines[0] || "").trim()
+                if (volLine.length > 0) {
+                    bar.volMuted = volLine.indexOf("[MUTED]") !== -1
+                    const m = volLine.match(/Volume:\s*([0-9.]+)/)
+                    if (m) bar.volPct = Math.round(parseFloat(m[1]) * 100)
+                }
+                const b = parseInt((lines[1] || "").trim(), 10)
+                if (!isNaN(b)) bar.brightPct = b
+            }
+        }
+        onExited: {
+            if (bar.pendingFastRefresh) {
+                bar.pendingFastRefresh = false
+                fastStatsProc.running = true
+            }
+        }
+    }
+
     Process {
         id: statsProc
         command: [
             "sh", "-c",
-            "wifi=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | grep '^yes:' | head -n1 | cut -d: -f2-); " +
-            "bt=$(bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'); " +
-            "vol=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null); " +
-            "br=$(brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d '%'); " +
+            "wifi=$(timeout 2 nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | grep '^yes:' | head -n1 | cut -d: -f2-); " +
+            "bt=$(timeout 2 bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'); " +
             "bat_cap=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1); " +
             "bat_st=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1); " +
-            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n' \"$wifi\" \"$bt\" \"$vol\" \"$br\" \"$bat_cap\" \"$bat_st\""
+            "printf '%s\\n%s\\n%s\\n%s\\n' \"$wifi\" \"$bt\" \"$bat_cap\" \"$bat_st\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -123,29 +168,16 @@ PanelWindow {
                 bar.wifiOn = (lines[0] || "").trim().length > 0
                 bar.btOn = (lines[1] || "").trim() === "yes"
 
-                const volLine = (lines[2] || "").trim()
-                bar.volMuted = volLine.indexOf("[MUTED]") !== -1
-                const m = volLine.match(/Volume:\s*([0-9.]+)/)
-                if (m) bar.volPct = Math.round(parseFloat(m[1]) * 100)
-
-                const b = parseInt((lines[3] || "").trim(), 10)
-                if (!isNaN(b)) bar.brightPct = b
-
-                const bc = parseInt((lines[4] || "").trim(), 10)
+                const bc = parseInt((lines[2] || "").trim(), 10)
                 bar.batPct = isNaN(bc) ? -1 : bc
-                bar.batCharging = (lines[5] || "").trim() === "Charging"
+                bar.batCharging = (lines[3] || "").trim() === "Charging"
             }
         }
     }
 
-    Process {
-        id: actionProc
-        onExited: bar.refreshStats()
-    }
-
     function runAction(cmd) {
-        actionProc.command = ["sh", "-c", cmd]
-        actionProc.running = true
+        Quickshell.execDetached(["sh", "-c", cmd])
+        fastRefreshTimer.restart()
     }
 
     Rectangle {
