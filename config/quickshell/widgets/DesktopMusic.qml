@@ -5,6 +5,7 @@ import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import ".."
 
 Scope {
     id: root

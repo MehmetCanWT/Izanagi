@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import ".."
 
 Scope {
     id: root
@@ -10,9 +11,7 @@ Scope {
 
     IpcHandler {
         target: "power"
-        function toggle(): void {
-            root.open = !root.open
-        }
+        function toggle(): void { root.open = !root.open }
         function closeIfOpen(): bool {
             if (root.open) {
                 root.open = false
@@ -24,12 +23,7 @@ Scope {
 
     PanelWindow {
         visible: root.open
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
+        anchors { top: true; bottom: true; left: true; right: true }
         color: "#66000000"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -57,10 +51,7 @@ Scope {
             Keys.onEscapePressed: root.open = false
 
             RowLayout {
-                anchors {
-                    fill: parent
-                    margins: 16
-                }
+                anchors { fill: parent; margins: 16 }
                 spacing: 12
 
                 Repeater {

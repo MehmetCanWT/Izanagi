@@ -9,11 +9,11 @@ Izanagi/
 ├── config/
 │   ├── fontconfig/         # 0xProto Nerd Font defaults
 │   ├── ghostty/            # Ghostty terminal + dynamic Matugen palette
-│   ├── gtk-3.0/            # GTK 3 settings + dynamic colors
-│   ├── gtk-4.0/            # GTK 4 settings + dynamic colors
-│   ├── hypr/               # Hyprland Lua config, hyprpaper & scripts
-│   ├── matugen/            # Material You 3 config & templates (`scheme-fidelity`)
-│   ├── quickshell/         # Custom QML shell (Bar, Launcher, WallpaperPicker, Menus, Widgets, LockScreen)
+│   ├── gtk-3.0/            # GTK 3 settings + dynamic Matugen colors (`adw-gtk3-dark`)
+│   ├── gtk-4.0/            # GTK 4 / libadwaita settings + dynamic Matugen colors
+│   ├── hypr/               # Modular Hyprland Lua config, hypridle, hyprpaper & scripts
+│   ├── matugen/            # Material You 3 templates (Quickshell, Hyprland, Ghostty, GTK, Luciole)
+│   ├── quickshell/         # Modular QML shell (`components/`, `bar/`, `menus/`, `overlays/`, `widgets/`)
 │   ├── rustfetch/          # System fetch config & logos
 │   └── swayimg/            # Lightweight Wayland image viewer config (60% WASD)
 ├── scripts/

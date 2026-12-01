@@ -1,5 +1,9 @@
 //@ pragma UseQApplication
 import Quickshell
+import "bar"
+import "menus"
+import "overlays"
+import "widgets"
 
 ShellRoot {
     Bar {

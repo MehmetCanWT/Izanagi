@@ -66,7 +66,9 @@ link_config "$SCRIPT_DIR/config/rustfetch"  "$HOME/.config/rustfetch"
 link_config "$SCRIPT_DIR/config/swayimg"    "$HOME/.config/swayimg"
 mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.config/luciole"
 link_config "$SCRIPT_DIR/config/gtk-3.0/settings.ini" "$HOME/.config/gtk-3.0/settings.ini"
+link_config "$SCRIPT_DIR/config/gtk-3.0/gtk.css"      "$HOME/.config/gtk-3.0/gtk.css"
 link_config "$SCRIPT_DIR/config/gtk-4.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"
+link_config "$SCRIPT_DIR/config/gtk-4.0/gtk.css"      "$HOME/.config/gtk-4.0/gtk.css"
 
 if command -v xdg-mime >/dev/null 2>&1 && [ -f /usr/share/applications/swayimg.desktop ]; then
     xdg-mime default swayimg.desktop image/png image/jpeg image/webp image/gif image/bmp image/tiff image/avif image/jxl || true
