@@ -12,24 +12,43 @@ Scope {
     property bool nightLightOn: false
     property int nightTemp: 4000
     property bool hasHyprsunset: false
+    property int pendingBright: -1
     signal changed()
+
+    function toggleMenu(): void {
+        if (!root.open) {
+            root.refresh()
+            root.open = true
+        } else {
+            root.open = false
+        }
+    }
+
+    function closeMenu(): bool {
+        if (root.open) {
+            root.open = false
+            return true
+        }
+        return false
+    }
 
     IpcHandler {
         target: "brightness"
-        function toggle(): void {
-            if (!root.open) {
-                root.refresh()
-                root.open = true
-            } else {
-                root.open = false
+        function toggle(): void { root.toggleMenu() }
+        function closeIfOpen(): bool { return root.closeMenu() }
+    }
+
+    Timer {
+        id: brightApplyTimer
+        interval: 35
+        repeat: false
+        onTriggered: {
+            if (root.pendingBright >= 1) {
+                const val = root.pendingBright
+                root.pendingBright = -1
+                Quickshell.execDetached(["brightnessctl", "-q", "set", val + "%"])
+                root.changed()
             }
-        }
-        function closeIfOpen(): bool {
-            if (root.open) {
-                root.open = false
-                return true
-            }
-            return false
         }
     }
 
@@ -38,8 +57,8 @@ Scope {
     function setBrightness(pct) {
         const clamped = Math.max(1, Math.min(100, Math.round(pct)))
         root.brightPct = clamped
-        actionProc.command = ["brightnessctl", "-q", "set", clamped + "%"]
-        actionProc.running = true
+        root.pendingBright = clamped
+        if (!brightApplyTimer.running) brightApplyTimer.start()
     }
 
     function setNightLight(enable, temp) {
@@ -61,7 +80,7 @@ Scope {
             onStreamFinished: {
                 const lines = this.text.split("\n")
                 const b = parseInt((lines[0] || "").trim(), 10)
-                if (!isNaN(b)) root.brightPct = b
+                if (!isNaN(b) && !brightSlider.dragging && !brightApplyTimer.running) root.brightPct = b
                 root.nightLightOn = (lines[1] || "").trim() === "1"
                 root.hasHyprsunset = (lines[2] || "").trim() === "1"
             }
@@ -88,6 +107,7 @@ Scope {
         }
 
         SliderBar {
+            id: brightSlider
             value: root.brightPct
             onMoved: (val) => root.setBrightness(val)
         }

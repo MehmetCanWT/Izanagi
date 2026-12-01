@@ -9,20 +9,24 @@ Scope {
     id: root
     property bool open: false
 
+    function toggleMenu(): void { root.open = !root.open }
+
+    function closeMenu(): bool {
+        if (root.open) {
+            root.open = false
+            return true
+        }
+        return false
+    }
+
     IpcHandler {
         target: "power"
-        function toggle(): void { root.open = !root.open }
-        function closeIfOpen(): bool {
-            if (root.open) {
-                root.open = false
-                return true
-            }
-            return false
-        }
+        function toggle(): void { root.toggleMenu() }
+        function closeIfOpen(): bool { return root.closeMenu() }
     }
 
     PanelWindow {
-        visible: root.open
+        visible: root.open || powerCard.opacity > 0.01
         anchors { top: true; bottom: true; left: true; right: true }
         color: "#66000000"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -34,6 +38,7 @@ Scope {
         }
 
         Rectangle {
+            id: powerCard
             anchors.centerIn: parent
             width: 360
             height: 130
@@ -42,6 +47,10 @@ Scope {
             border.width: 1
             border.color: Theme.border
             focus: root.open
+            opacity: root.open ? 1 : 0
+            scale: root.open ? 1 : 0.96
+            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
             MouseArea {
                 anchors.fill: parent
@@ -65,9 +74,10 @@ Scope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         radius: 12
-                        color: Theme.surfaceContainer
+                        color: btnMouse.containsMouse ? Theme.surfaceContainerHigh : Theme.surfaceContainer
                         border.width: 1
                         border.color: modelData.accent ? Theme.error : "#22ffffff"
+                        Behavior on color { ColorAnimation { duration: 110 } }
 
                         ColumnLayout {
                             anchors.centerIn: parent
@@ -90,7 +100,9 @@ Scope {
                         }
 
                         MouseArea {
+                            id: btnMouse
                             anchors.fill: parent
+                            hoverEnabled: true
                             onClicked: {
                                 root.open = false
                                 Quickshell.execDetached(modelData.cmd)

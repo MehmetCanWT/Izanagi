@@ -13,27 +13,35 @@ Scope {
     property var networks: []
     property string promptSsid: ""
     property string statusMsg: ""
+    property double openedAt: 0
     signal changed()
+
+    Component.onCompleted: root.refresh(false)
+
+    function toggleMenu(): void {
+        if (!root.open) {
+            root.openedAt = Date.now()
+            root.promptSsid = ""
+            root.statusMsg = ""
+            root.refresh(false)
+            root.open = true
+        } else {
+            root.open = false
+        }
+    }
+
+    function closeMenu(): bool {
+        if (root.open) {
+            root.open = false
+            return true
+        }
+        return false
+    }
 
     IpcHandler {
         target: "wifi"
-        function toggle(): void {
-            if (!root.open) {
-                root.promptSsid = ""
-                root.statusMsg = ""
-                root.refresh(false)
-                root.open = true
-            } else {
-                root.open = false
-            }
-        }
-        function closeIfOpen(): bool {
-            if (root.open) {
-                root.open = false
-                return true
-            }
-            return false
-        }
+        function toggle(): void { root.toggleMenu() }
+        function closeIfOpen(): bool { return root.closeMenu() }
     }
 
     function refresh(rescan) {
@@ -41,14 +49,14 @@ Scope {
         scanProc.command = [
             "sh", "-c",
             "radio=$(nmcli radio wifi 2>/dev/null); " +
-            (rescan ? "nmcli dev wifi rescan 2>/dev/null || true; " : "") +
-            "list=$(nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null); " +
+            "list=$(nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list " + (rescan ? "--rescan yes" : "--rescan no") + " 2>/dev/null); " +
             "printf 'RADIO:%s\\n%s\\n' \"$radio\" \"$list\""
         ]
         scanProc.running = true
     }
 
     function toggleRadio() {
+        if (!root.open || (Date.now() - root.openedAt) < 200) return
         actionProc.command = ["nmcli", "radio", "wifi", root.wifiEnabled ? "off" : "on"]
         actionProc.running = true
     }

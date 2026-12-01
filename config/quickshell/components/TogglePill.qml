@@ -21,6 +21,10 @@ Rectangle {
     radius: pillHeight / 2
     opacity: enabled ? 1.0 : 0.4
     color: active ? activeColor : inactiveColor
+    scale: (enabled && toggleMouse.containsMouse) ? 1.04 : 1.0
+
+    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
 
     Text {
         anchors.centerIn: parent
@@ -32,7 +36,9 @@ Rectangle {
     }
 
     MouseArea {
+        id: toggleMouse
         anchors.fill: parent
+        hoverEnabled: true
         enabled: pill.enabled
         onClicked: pill.toggled()
     }

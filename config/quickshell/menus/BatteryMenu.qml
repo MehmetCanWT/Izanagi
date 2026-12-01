@@ -26,24 +26,28 @@ Scope {
         command: ["systemd-inhibit", "--what=idle", "--who=Izanagi", "--why=WakeLock", "sleep", "infinity"]
     }
 
+    function toggleMenu(): void {
+        if (!root.open) {
+            root.statusMsg = ""
+            root.refresh()
+            root.open = true
+        } else {
+            root.open = false
+        }
+    }
+
+    function closeMenu(): bool {
+        if (root.open) {
+            root.open = false
+            return true
+        }
+        return false
+    }
+
     IpcHandler {
         target: "battery"
-        function toggle(): void {
-            if (!root.open) {
-                root.statusMsg = ""
-                root.refresh()
-                root.open = true
-            } else {
-                root.open = false
-            }
-        }
-        function closeIfOpen(): bool {
-            if (root.open) {
-                root.open = false
-                return true
-            }
-            return false
-        }
+        function toggle(): void { root.toggleMenu() }
+        function closeIfOpen(): bool { return root.closeMenu() }
         function toggleWakeLock(): void {
             root.wakeLock = !root.wakeLock
         }

@@ -64,7 +64,7 @@ Scope {
     }
 
     PanelWindow {
-        visible: root.open
+        visible: root.open || osdCard.opacity > 0.01
         anchors {
             bottom: true
         }
@@ -78,11 +78,17 @@ Scope {
         WlrLayershell.exclusiveZone: -1
 
         Rectangle {
+            id: osdCard
             anchors.fill: parent
             radius: 14
             color: Theme.bg
             border.width: 1
             border.color: Theme.border
+            opacity: root.open ? 1.0 : 0.0
+            scale: root.open ? 1.0 : 0.95
+
+            Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
             RowLayout {
                 anchors {
@@ -132,6 +138,8 @@ Scope {
                             height: parent.height
                             radius: 3
                             color: root.muted ? Theme.error : Theme.accent
+
+                            Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                         }
                     }
                 }

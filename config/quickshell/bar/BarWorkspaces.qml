@@ -18,6 +18,8 @@ Row {
             radius: 6
             color: isActive ? Theme.accent : Theme.surfaceAlt
 
+            Behavior on color { ColorAnimation { duration: 120 } }
+
             Text {
                 anchors.centerIn: parent
                 text: modelData.id
@@ -25,6 +27,8 @@ Row {
                 font.pixelSize: 12
                 font.bold: isActive
                 color: isActive ? Theme.onPrimary : "#ffffff"
+
+                Behavior on color { ColorAnimation { duration: 120 } }
             }
 
             MouseArea {

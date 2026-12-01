@@ -13,24 +13,58 @@ Scope {
     property int micPct: 50
     property bool micMuted: false
     property var sinks: []
+    property int pendingVol: -1
+    property int pendingMic: -1
     signal changed()
+
+    function toggleMenu(): void {
+        if (!root.open) {
+            root.refresh()
+            root.open = true
+        } else {
+            root.open = false
+        }
+    }
+
+    function closeMenu(): bool {
+        if (root.open) {
+            root.open = false
+            return true
+        }
+        return false
+    }
 
     IpcHandler {
         target: "audio"
-        function toggle(): void {
-            if (!root.open) {
-                root.refresh()
-                root.open = true
-            } else {
-                root.open = false
+        function toggle(): void { root.toggleMenu() }
+        function closeIfOpen(): bool { return root.closeMenu() }
+    }
+
+    Timer {
+        id: volApplyTimer
+        interval: 35
+        repeat: false
+        onTriggered: {
+            if (root.pendingVol >= 0) {
+                const val = root.pendingVol
+                root.pendingVol = -1
+                Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", val + "%"])
+                root.changed()
             }
         }
-        function closeIfOpen(): bool {
-            if (root.open) {
-                root.open = false
-                return true
+    }
+
+    Timer {
+        id: micApplyTimer
+        interval: 35
+        repeat: false
+        onTriggered: {
+            if (root.pendingMic >= 0) {
+                const val = root.pendingMic
+                root.pendingMic = -1
+                Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SOURCE@", val + "%"])
+                root.changed()
             }
-            return false
         }
     }
 
@@ -39,15 +73,15 @@ Scope {
     function setVolume(pct) {
         const clamped = Math.max(0, Math.min(100, Math.round(pct)))
         root.volPct = clamped
-        actionProc.command = ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", clamped + "%"]
-        actionProc.running = true
+        root.pendingVol = clamped
+        if (!volApplyTimer.running) volApplyTimer.start()
     }
 
     function setMicVolume(pct) {
         const clamped = Math.max(0, Math.min(100, Math.round(pct)))
         root.micPct = clamped
-        actionProc.command = ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SOURCE@", clamped + "%"]
-        actionProc.running = true
+        root.pendingMic = clamped
+        if (!micApplyTimer.running) micApplyTimer.start()
     }
 
     function toggleMute() {
@@ -84,12 +118,12 @@ Scope {
                         const s = line.slice(5)
                         root.volMuted = s.indexOf("[MUTED]") !== -1
                         const m = s.match(/Volume:\s*([0-9.]+)/)
-                        if (m) root.volPct = Math.round(parseFloat(m[1]) * 100)
+                        if (m && !volSlider.dragging && !volApplyTimer.running) root.volPct = Math.round(parseFloat(m[1]) * 100)
                     } else if (line.startsWith("SRC:")) {
                         const s = line.slice(4)
                         root.micMuted = s.indexOf("[MUTED]") !== -1
                         const m = s.match(/Volume:\s*([0-9.]+)/)
-                        if (m) root.micPct = Math.round(parseFloat(m[1]) * 100)
+                        if (m && !micSlider.dragging && !micApplyTimer.running) root.micPct = Math.round(parseFloat(m[1]) * 100)
                     } else if (line.startsWith("DEV:")) {
                         const raw = line.slice(4)
                         const active = raw.indexOf("*") !== -1
@@ -141,6 +175,7 @@ Scope {
         }
 
         SliderBar {
+            id: volSlider
             value: root.volPct
             fillColor: root.volMuted ? Theme.error : Theme.accent
             onMoved: (val) => root.setVolume(val)
@@ -171,6 +206,7 @@ Scope {
         }
 
         SliderBar {
+            id: micSlider
             value: root.micPct
             fillColor: root.micMuted ? Theme.error : Theme.tertiary
             onMoved: (val) => root.setMicVolume(val)

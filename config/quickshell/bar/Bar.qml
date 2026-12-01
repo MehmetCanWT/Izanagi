@@ -29,11 +29,19 @@ PanelWindow {
     property bool wakeLockOn: false
     property int wsRev: 0
     property bool pendingFastRefresh: false
+    property var menus: ({})
 
     function togglePopup(target) {
-        const all = ["calendar", "audio", "brightness", "wifi", "bluetooth", "battery", "notifications", "power"]
-        const others = all.filter(t => t !== target).join(" ")
-        Quickshell.execDetached(["sh", "-c", "for t in " + others + "; do qs ipc call $t closeIfOpen >/dev/null 2>&1; done; qs ipc call " + target + " toggle"])
+        const keys = Object.keys(bar.menus)
+        for (let i = 0; i < keys.length; i++) {
+            const k = keys[i]
+            if (k !== target && bar.menus[k]) bar.menus[k].closeMenu()
+        }
+        if (bar.menus[target]) {
+            bar.menus[target].toggleMenu()
+        } else {
+            Quickshell.execDetached(["qs", "ipc", "call", target, "toggle"])
+        }
     }
 
     Connections {
@@ -162,7 +170,7 @@ PanelWindow {
         id: statsProc
         command: [
             "sh", "-c",
-            "wifi=$(timeout 2 nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | grep '^yes:' | head -n1 | cut -d: -f2-); " +
+            "wifi=$(nmcli -t -f TYPE,STATE dev 2>/dev/null | awk -F: '$1==\"wifi\" && $2==\"connected\"{print 1; exit}'); " +
             "bt=$(timeout 2 bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'); " +
             "bat_cap=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1); " +
             "bat_st=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1); " +
@@ -213,7 +221,8 @@ PanelWindow {
                 Layout.preferredWidth: clockLabel.implicitWidth + 12
                 Layout.preferredHeight: 22
                 radius: 6
-                color: "transparent"
+                color: clockMouse.containsMouse ? Theme.surfaceContainerHighest : "transparent"
+                Behavior on color { ColorAnimation { duration: 110 } }
 
                 Text {
                     id: clockLabel
@@ -226,7 +235,9 @@ PanelWindow {
                 }
 
                 MouseArea {
+                    id: clockMouse
                     anchors.fill: parent
+                    hoverEnabled: true
                     onClicked: bar.togglePopup("calendar")
                 }
             }
@@ -288,7 +299,8 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: (mouse) => {
                     if (mouse.button === Qt.RightButton) {
-                        Quickshell.execDetached(["qs", "ipc", "call", "battery", "toggleWakeLock"])
+                        if (bar.menus.battery) bar.menus.battery.wakeLock = !bar.menus.battery.wakeLock
+                        else Quickshell.execDetached(["qs", "ipc", "call", "battery", "toggleWakeLock"])
                     } else {
                         bar.togglePopup("battery")
                     }
@@ -302,7 +314,8 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: (mouse) => {
                     if (mouse.button === Qt.RightButton) {
-                        Quickshell.execDetached(["qs", "ipc", "call", "notifications", "toggleDnd"])
+                        if (bar.menus.notifications) bar.menus.notifications.dnd = !bar.menus.notifications.dnd
+                        else Quickshell.execDetached(["qs", "ipc", "call", "notifications", "toggleDnd"])
                     } else {
                         bar.togglePopup("notifications")
                     }

@@ -11,16 +11,26 @@ ShellRoot {
         dndOn: notif.dnd
         notifCount: notif.history.length
         wakeLockOn: batMenu.wakeLock
+        menus: ({
+            calendar: calMenu,
+            audio: audioMenu,
+            brightness: brightMenu,
+            wifi: wifiMenu,
+            bluetooth: btMenu,
+            battery: batMenu,
+            notifications: notif,
+            power: powerMenu
+        })
     }
     WallpaperPicker {}
     Notifications { id: notif }
     Launcher {}
-    WifiMenu { onChanged: bar.refreshStats() }
-    BluetoothMenu { onChanged: bar.refreshStats() }
-    AudioMenu { onChanged: bar.refreshStats() }
-    BrightnessMenu { onChanged: bar.refreshStats() }
+    WifiMenu { id: wifiMenu; onChanged: bar.refreshStats() }
+    BluetoothMenu { id: btMenu; onChanged: bar.refreshStats() }
+    AudioMenu { id: audioMenu; onChanged: bar.refreshStats() }
+    BrightnessMenu { id: brightMenu; onChanged: bar.refreshStats() }
     Osd {}
-    CalendarMediaMenu {}
+    CalendarMediaMenu { id: calMenu }
     BatteryMenu { id: batMenu; onChanged: bar.refreshStats() }
     ClipboardMenu {}
     KeybindsMenu {}
@@ -28,7 +38,7 @@ ShellRoot {
     DesktopMusic {}
     DesktopSysMon {}
     DesktopPhone {}
-    PowerMenu {}
+    PowerMenu { id: powerMenu }
     WindowSwitcher {}
     LockScreen {}
 }

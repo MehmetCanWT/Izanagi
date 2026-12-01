@@ -13,24 +13,28 @@ Scope {
     property string mediaArtist: ""
     property string mediaStatus: ""
 
+    function toggleMenu(): void {
+        if (!root.open) {
+            root.currentDate = new Date()
+            root.refreshMedia()
+            root.open = true
+        } else {
+            root.open = false
+        }
+    }
+
+    function closeMenu(): bool {
+        if (root.open) {
+            root.open = false
+            return true
+        }
+        return false
+    }
+
     IpcHandler {
         target: "calendar"
-        function toggle(): void {
-            if (!root.open) {
-                root.currentDate = new Date()
-                root.refreshMedia()
-                root.open = true
-            } else {
-                root.open = false
-            }
-        }
-        function closeIfOpen(): bool {
-            if (root.open) {
-                root.open = false
-                return true
-            }
-            return false
-        }
+        function toggle(): void { root.toggleMenu() }
+        function closeIfOpen(): bool { return root.closeMenu() }
     }
 
     function refreshMedia() { mediaProc.running = true }

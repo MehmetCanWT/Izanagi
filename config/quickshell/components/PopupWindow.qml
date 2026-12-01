@@ -14,7 +14,7 @@ PanelWindow {
     default property alias content: col.data
     signal closeRequested()
 
-    visible: open
+    visible: open || card.opacity > 0.01
     anchors {
         top: true
         bottom: true
@@ -31,6 +31,7 @@ PanelWindow {
     }
 
     Rectangle {
+        id: card
         anchors {
             top: parent.top
             left: popup.alignLeft ? parent.left : undefined
@@ -48,6 +49,12 @@ PanelWindow {
         border.width: 1
         border.color: Theme.border
         focus: popup.open
+        opacity: popup.open ? 1.0 : 0.0
+        scale: popup.open ? 1.0 : 0.96
+        transformOrigin: popup.alignLeft ? Item.TopLeft : Item.TopRight
+
+        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
         MouseArea {
             anchors.fill: parent

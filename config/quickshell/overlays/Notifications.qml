@@ -17,16 +17,20 @@ Scope {
         if (!historyOpen) Qt.callLater(gc)
     }
 
+    function toggleMenu(): void { root.historyOpen = !root.historyOpen }
+
+    function closeMenu(): bool {
+        if (root.historyOpen) {
+            root.historyOpen = false
+            return true
+        }
+        return false
+    }
+
     IpcHandler {
         target: "notifications"
-        function toggle(): void { root.historyOpen = !root.historyOpen }
-        function closeIfOpen(): bool {
-            if (root.historyOpen) {
-                root.historyOpen = false
-                return true
-            }
-            return false
-        }
+        function toggle(): void { root.toggleMenu() }
+        function closeIfOpen(): bool { return root.closeMenu() }
         function toggleDnd(): void { root.dnd = !root.dnd }
         function clear(): void { root.history = [] }
     }
