@@ -1,47 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-STATE_FILE="$HOME/.cache/izanagi-wallpaper"
-WE_DIR="$HOME/.local/share/Steam/steamapps/workshop/content/431960"
-MPV_SOCK="${XDG_RUNTIME_DIR:-/tmp}/mpvpaper.sock"
-mkdir -p "$HOME/.cache"
-
 WP="${1:-}"
-if [ "$WP" = "--restore" ]; then
-    if [ ! -f "$STATE_FILE" ]; then
-        pgrep -x hyprpaper >/dev/null 2>&1 || setsid -f hyprpaper >/dev/null 2>&1
-        exit 0
-    fi
-    WP=$(cat "$STATE_FILE" 2>/dev/null || true)
-    if [ -z "$WP" ]; then
-        pgrep -x hyprpaper >/dev/null 2>&1 || setsid -f hyprpaper >/dev/null 2>&1
-        exit 0
-    fi
+[ -n "$WP" ] && [ -f "$WP" ] || { echo "Usage: $0 <wallpaper-path>" >&2; exit 1; }
+
+# 1. Persist & apply wallpaper via hyprpaper
+printf '# Hyprpaper 0.8+ Block Syntax Configuration\n\nwallpaper {\n    monitor =\n    path = %s\n    fit_mode = cover\n}\n' "$WP" > "$HOME/.config/hypr/hyprpaper.conf"
+
+if pgrep -x hyprpaper >/dev/null 2>&1; then
+    hyprctl hyprpaper wallpaper ",$WP,cover" >/dev/null 2>&1 || true
+else
+    setsid -f hyprpaper >/dev/null 2>&1
 fi
 
-[ -n "$WP" ] || { echo "Usage: $0 <wallpaper-path | we:ID | --restore>" >&2; exit 1; }
-
-stop_hyprpaper() {
-    pkill -x hyprpaper 2>/dev/null || true
-}
-
-stop_animated() {
-    pkill -f '(^|/)we-auto-pause( |$)' 2>/dev/null || true
-    pkill -CONT -f '(^|/)linux-wallpaperengine( |$)' 2>/dev/null || true
-    pkill -f '(^|/)linux-wallpaperengine( |$)' 2>/dev/null || true
-    pkill -x mpvpaper 2>/dev/null || true
-    sleep 0.1
-    pkill -9 -f '(^|/)linux-wallpaperengine( |$)' 2>/dev/null || true
-    pkill -9 -x mpvpaper 2>/dev/null || true
-    rm -f "$MPV_SOCK"
-}
-
-apply_matugen() {
-    local img="$1"
-    [ -n "$img" ] && [ -f "$img" ] || return 0
-    if command -v matugen >/dev/null 2>&1 && [ -f "$HOME/.config/matugen/config.toml" ]; then
-        local idx
-        idx=$(matugen image "$img" --show-source-colors 2>/dev/null | python3 -c '
+# 2. Pick the most vibrant source color (avoid dark/blue background bias) & apply Material You 3
+if command -v matugen >/dev/null 2>&1 && [ -f "$HOME/.config/matugen/config.toml" ]; then
+    idx=$(matugen image "$WP" --show-source-colors 2>/dev/null | python3 -c '
 import sys, colorsys
 best_i, best_score = 0, -1.0
 for i, line in enumerate(sys.stdin):
@@ -54,91 +28,5 @@ for i, line in enumerate(sys.stdin):
         best_score, best_i = score, i
 print(best_i)
 ' 2>/dev/null || echo 0)
-        matugen image "$img" -m dark -t scheme-fidelity --source-color-index "$idx" -c "$HOME/.config/matugen/config.toml" >/dev/null 2>&1 || true
-    fi
-}
-
-run_mpvpaper() {
-    local video="$1"
-    stop_hyprpaper
-    rm -f "$MPV_SOCK"
-    setsid -f mpvpaper -l background -o "loop-file=inf hwdec=auto-safe panscan=1.0 volume=35 input-ipc-server=$MPV_SOCK" ALL "$video" >/dev/null 2>&1
-    if [ -x "$HOME/.local/bin/we-auto-pause" ]; then
-        setsid -f "$HOME/.local/bin/we-auto-pause" >/dev/null 2>&1
-    fi
-}
-
-if [[ "$WP" == we:* ]]; then
-    WE_ID="${WP#we:}"
-    [ -d "$WE_DIR/$WE_ID" ] || { echo "Wallpaper Engine item not found: $WE_ID" >&2; exit 1; }
-
-    printf '%s\n' "$WP" > "$STATE_FILE"
-    stop_animated
-
-    wtype=""
-    vfile=""
-    if [ -f "$WE_DIR/$WE_ID/project.json" ]; then
-        wtype=$(jq -r '.type // ""' "$WE_DIR/$WE_ID/project.json" 2>/dev/null | tr '[:upper:]' '[:lower:]')
-        vfile=$(jq -r '.file // ""' "$WE_DIR/$WE_ID/project.json" 2>/dev/null || true)
-    fi
-
-    if [ "$wtype" = "video" ] && [ -n "$vfile" ] && [ -f "$WE_DIR/$WE_ID/$vfile" ] && command -v mpvpaper >/dev/null 2>&1; then
-        run_mpvpaper "$WE_DIR/$WE_ID/$vfile"
-    elif command -v linux-wallpaperengine >/dev/null 2>&1; then
-        stop_hyprpaper
-        mapfile -t monitors < <(hyprctl monitors -j 2>/dev/null | jq -r '.[].name')
-        [ "${#monitors[@]}" -gt 0 ] || monitors=("eDP-1")
-        args=(--layer background --scaling fill --volume 35 --fps 24)
-        for mon in "${monitors[@]}"; do
-            args+=(--screen-root "$mon" --bg "$WE_ID")
-        done
-        __GL_THREADED_OPTIMIZATIONS=0 setsid -f linux-wallpaperengine "${args[@]}" >/dev/null 2>&1
-        if [ -x "$HOME/.local/bin/we-auto-pause" ]; then
-            setsid -f "$HOME/.local/bin/we-auto-pause" >/dev/null 2>&1
-        fi
-    else
-        echo "Neither mpvpaper nor linux-wallpaperengine is installed." >&2
-    fi
-
-    # Extract preview image for Material You 3 colors
-    preview=""
-    if [ -f "$WE_DIR/$WE_ID/project.json" ]; then
-        p_name=$(jq -r '.preview // empty' "$WE_DIR/$WE_ID/project.json" 2>/dev/null || true)
-        [ -n "$p_name" ] && [ -f "$WE_DIR/$WE_ID/$p_name" ] && preview="$WE_DIR/$WE_ID/$p_name"
-    fi
-    [ -n "$preview" ] || preview=$(find "$WE_DIR/$WE_ID" -maxdepth 1 -type f \( -iname 'preview.jpg' -o -iname 'preview.png' -o -iname 'preview.jpeg' -o -iname 'preview.gif' \) | head -n1 || true)
-    apply_matugen "$preview"
-    exit 0
+    matugen image "$WP" -m dark -t scheme-fidelity --source-color-index "$idx" -c "$HOME/.config/matugen/config.toml" >/dev/null 2>&1 || true
 fi
-
-[ -f "$WP" ] || { echo "File not found: $WP" >&2; exit 1; }
-printf '%s\n' "$WP" > "$STATE_FILE"
-stop_animated
-
-# Local video file via mpvpaper
-if [[ "${WP,,}" =~ \.(mp4|webm|mkv|mov)$ ]]; then
-    if command -v mpvpaper >/dev/null 2>&1; then
-        run_mpvpaper "$WP"
-    else
-        echo "mpvpaper not installed. Run: sudo pacman -S mpvpaper" >&2
-    fi
-    if command -v ffmpeg >/dev/null 2>&1; then
-        tmp_frame="/tmp/izanagi-wp-frame.jpg"
-        ffmpeg -y -ss 00:00:01 -i "$WP" -vframes 1 -q:v 2 "$tmp_frame" >/dev/null 2>&1 || true
-        apply_matugen "$tmp_frame"
-        rm -f "$tmp_frame"
-    fi
-    exit 0
-fi
-
-# 1. Persist & apply static wallpaper via hyprpaper
-printf '# Hyprpaper 0.8+ Block Syntax Configuration\n\nwallpaper {\n    monitor =\n    path = %s\n    fit_mode = cover\n}\n' "$WP" > "$HOME/.config/hypr/hyprpaper.conf"
-
-if pgrep -x hyprpaper >/dev/null 2>&1; then
-    hyprctl hyprpaper wallpaper ",$WP,cover" >/dev/null 2>&1 || true
-else
-    setsid -f hyprpaper >/dev/null 2>&1
-fi
-
-# 2. Apply Material You 3 colors
-apply_matugen "$WP"

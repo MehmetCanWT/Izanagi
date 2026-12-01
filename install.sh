@@ -10,7 +10,7 @@ echo "==> Setting up Izanagi from: $SCRIPT_DIR"
 
 mkdir -p "$HOME/.local/bin" "$HOME/.config"
 
-for pkg in quickshell matugen swayimg mpvpaper hyprsunset hypridle jq cliphist wl-clipboard brightnessctl playerctl; do
+for pkg in quickshell matugen swayimg hyprsunset hypridle jq cliphist wl-clipboard brightnessctl playerctl; do
     if ! command -v "$pkg" >/dev/null 2>&1 && ! pacman -Qi "$pkg" >/dev/null 2>&1; then
         if command -v pacman >/dev/null 2>&1; then
             echo "==> Installing $pkg via pacman..."
@@ -38,7 +38,7 @@ if [ -d "$SCRIPT_DIR/assets/fonts" ]; then
 fi
 
 # Install helper scripts
-for script in game-run apply-wallpaper we-auto-pause; do
+for script in game-run apply-wallpaper; do
     if [ -f "$SCRIPT_DIR/scripts/$script" ]; then
         install -Dm755 "$SCRIPT_DIR/scripts/$script" "$HOME/.local/bin/$script"
     fi

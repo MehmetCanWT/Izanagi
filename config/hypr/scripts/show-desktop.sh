@@ -27,7 +27,7 @@ fi
 
 # Otherwise hide all mapped windows on the active workspace
 mapfile -t current_wins < <(
-    printf '%s' "$clients_json" | jq -r --argjson ws "$ws" '.[] | select(.workspace.id == $ws and .mapped == true and ((.class // "") | test("wallpaperengine"; "i") | not)) | .address'
+    printf '%s' "$clients_json" | jq -r --argjson ws "$ws" '.[] | select(.workspace.id == $ws and .mapped == true) | .address'
 )
 
 if [ "${#current_wins[@]}" -gt 0 ]; then
