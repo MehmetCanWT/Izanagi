@@ -95,55 +95,90 @@ ARGS=(
     --stay-awake
 )
 
+run_scrcpy() {
+    local start_ts elapsed rc
+    start_ts=$(date +%s)
+    set +e
+    scrcpy "${ARGS[@]}" "$@" --video-codec=h265
+    rc=$?
+    set -e
+    elapsed=$(( $(date +%s) - start_ts ))
+    if [ "$rc" -ne 0 ] && [ "$elapsed" -le 4 ]; then
+        scrcpy "${ARGS[@]}" "$@" --video-codec=h264
+        rc=$?
+    fi
+    return "$rc"
+}
+
 LOCKED=0
 if [ "$KEEP_SCREEN" -eq 0 ]; then
-    ARGS+=(--power-off-on-close)
     if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" 2>/dev/null | grep -q 'true'; then
         LOCKED=1
-    else
-        # AMOLED burn-in protection: keep physical panel completely off while unlocked & mirroring
-        ARGS+=(--turn-screen-off)
     fi
 fi
 
-WATCHER_PID=""
-cleanup_watcher() {
-    [ -n "$WATCHER_PID" ] && kill "$WATCHER_PID" 2>/dev/null || true
-}
-trap cleanup_watcher EXIT INT TERM
-
-if [ "$LOCKED" -eq 1 ]; then
+if [ "$KEEP_SCREEN" -eq 1 ]; then
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
-        "Telefon Kilitli" "Kilidi açınca fiziksel ekran otomatik kapanacak (manuel: ALT+O)" || true
-    (
-        for _ in $(seq 1 120); do
-            sleep 1
-            pgrep -x scrcpy >/dev/null 2>&1 || exit 0
-            if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" 2>/dev/null | grep -q 'false'; then
-                sleep 0.4
-                command -v hyprctl >/dev/null 2>&1 && hyprctl dispatch sendshortcut "ALT,o,class:^(scrcpy)$" >/dev/null 2>&1 || true
-                command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
-                    "AMOLED Koruma Aktif" "Kilit açıldı · Fiziksel ekran kapatıldı" || true
-                exit 0
-            fi
-        done
-    ) >/dev/null 2>&1 &
-    WATCHER_PID=$!
-elif [ "$KEEP_SCREEN" -eq 0 ]; then
-    command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
-        "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL · Fiziksel AMOLED ekran kapalı (ALT+Shift+O ile aç)" || true
+        "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL" || true
+    run_scrcpy
+    exit $?
 fi
 
-START_TS=$(date +%s)
+if [ "$LOCKED" -eq 0 ]; then
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
+        "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL · Fiziksel AMOLED ekran kapalı (ALT+Shift+O ile aç)" || true
+    run_scrcpy --turn-screen-off --power-off-on-close
+    exit $?
+fi
+
+# Phone is locked: keep physical display alive during unlock, then seamlessly switch to --turn-screen-off
+RELAUNCH_FLAG="$(mktemp)"
+SCRCPY_PID=""
+WATCHER_PID=""
+
+cleanup_temp() {
+    [ -n "$WATCHER_PID" ] && kill "$WATCHER_PID" 2>/dev/null || true
+    rm -f "$RELAUNCH_FLAG"
+}
+trap cleanup_temp EXIT INT TERM
+
+command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
+    "Telefon Kilitli" "Kilidi açınca AMOLED koruma otomatik devreye girecek" || true
+
+# Start Phase 1 in background with h265->h264 safety
+(
+    run_scrcpy
+) &
+SCRCPY_PID=$!
+
+(
+    for _ in $(seq 1 180); do
+        sleep 1
+        kill -0 "$SCRCPY_PID" 2>/dev/null || exit 0
+        if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" 2>/dev/null | grep -q 'false'; then
+            echo 1 > "$RELAUNCH_FLAG"
+            pkill -P "$SCRCPY_PID" -x scrcpy 2>/dev/null || kill "$SCRCPY_PID" 2>/dev/null || true
+            exit 0
+        fi
+    done
+) >/dev/null 2>&1 &
+WATCHER_PID=$!
+
 set +e
-scrcpy "${ARGS[@]}" --video-codec=h265
+wait "$SCRCPY_PID"
 RC=$?
 set -e
 
-ELAPSED=$(( $(date +%s) - START_TS ))
-# Some older tablets lack MediaCodec H.265 encoder; fall back immediately to H.264
-if [ "$RC" -ne 0 ] && [ "$ELAPSED" -le 4 ]; then
-    scrcpy "${ARGS[@]}" --video-codec=h264
-    RC=$?
+[ -n "$WATCHER_PID" ] && kill "$WATCHER_PID" 2>/dev/null || true
+WATCHER_PID=""
+
+if [ -s "$RELAUNCH_FLAG" ]; then
+    rm -f "$RELAUNCH_FLAG"
+    sleep 0.25
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
+        "AMOLED Koruma Aktif" "Kilit açıldı · Fiziksel ekran kapatıldı (ALT+Shift+O ile aç)" || true
+    run_scrcpy --turn-screen-off --power-off-on-close
+    exit $?
 fi
+
 exit "$RC"
