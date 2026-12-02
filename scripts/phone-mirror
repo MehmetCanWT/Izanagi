@@ -77,37 +77,38 @@ if [ -z "$SERIAL" ]; then
     exit 1
 fi
 
-# Switch lower bitrate on TCP/wireless ADB while keeping crisp USB defaults
+# Low-latency USB defaults; automatically switch to anti-stutter Wi-Fi tuning on wireless ADB
+AUDIO_BUF=40
+AUDIO_RATE="128K"
+MAX_SIZE=0
 if [[ "$SERIAL" == *:* || "$SERIAL" == *._adb-tls-connect._tcp* ]]; then
-    BITRATE="16M"
+    BITRATE="6M"
+    MAX_FPS=60
+    MAX_SIZE=1600
+    AUDIO_BUF=80
+    AUDIO_RATE="96K"
 fi
 
 ARGS=(
     -s "$SERIAL"
     --window-title="Android Mirror"
+    --video-codec=h264
     --video-bit-rate="$BITRATE"
     --max-fps="$MAX_FPS"
     --video-buffer=0
-    --audio-bit-rate=128K
-    --audio-buffer=30
+    --audio-source=output
+    --audio-codec=opus
+    --audio-bit-rate="$AUDIO_RATE"
+    --audio-buffer="$AUDIO_BUF"
+    --render-driver=opengl
     --keyboard=uhid
     --shortcut-mod=lalt
     --stay-awake
 )
+[ "$MAX_SIZE" -gt 0 ] && ARGS+=(--max-size="$MAX_SIZE")
 
 run_scrcpy() {
-    local start_ts elapsed rc
-    start_ts=$(date +%s)
-    set +e
-    scrcpy "${ARGS[@]}" "$@" --video-codec=h265
-    rc=$?
-    set -e
-    elapsed=$(( $(date +%s) - start_ts ))
-    if [ "$rc" -ne 0 ] && [ "$rc" -ne 143 ] && [ "$elapsed" -le 4 ] && [ ! -s "${RELAUNCH_FLAG:-/nonexistent}" ]; then
-        scrcpy "${ARGS[@]}" "$@" --video-codec=h264
-        rc=$?
-    fi
-    return "$rc"
+    scrcpy "${ARGS[@]}" "$@"
 }
 
 LOCKED=0

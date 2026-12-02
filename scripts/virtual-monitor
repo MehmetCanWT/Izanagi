@@ -54,7 +54,7 @@ start_vmon() {
 
     hyprctl keyword monitor "$out,$req_mode,auto-right,1" >/dev/null 2>&1 || true
 
-    setsid -f wayvnc -o "$out" -f "$fps" 0.0.0.0 "$PORT" >/dev/null 2>&1
+    setsid -f wayvnc -g -r -o "$out" -f "$fps" 0.0.0.0 "$PORT" >/dev/null 2>&1
     sleep 0.35
     local vpid
     vpid="$(pgrep -n -x wayvnc || true)"

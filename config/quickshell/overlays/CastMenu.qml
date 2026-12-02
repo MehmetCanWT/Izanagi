@@ -87,14 +87,19 @@ Scope {
             'while IFS= read -r ep; do ' +
             '  [ -n "$ep" ] && timeout 1 adb connect "$ep" >/dev/null 2>&1 || true; ' +
             'done < <(adb mdns services 2>/dev/null | awk "/_adb-tls-connect\\._tcp/ {print \\$NF}"); ' +
+            'declare -A seen; ' +
             'while IFS= read -r serial; do ' +
             '  [ -n "$serial" ] || continue; ' +
-            '  raw=$(timeout 2 adb -s "$serial" shell "settings get global device_name; echo ---; getprop ro.product.model; echo ---; getprop ro.build.characteristics; echo ---; wm size" 2>/dev/null | tr -d "\\r" || true); ' +
+            '  raw=$(timeout 2 adb -s "$serial" shell "getprop ro.serialno; echo ---; settings get global device_name; echo ---; getprop ro.product.model; echo ---; getprop ro.build.characteristics; echo ---; wm size" </dev/null 2>/dev/null | tr -d "\\r" || true); ' +
             '  [ -n "$raw" ] || continue; ' +
-            '  dname=$(printf "%s\\n" "$raw" | awk "NR==1{print}"); ' +
-            '  model=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==1{print; exit}"); ' +
-            '  chars=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==2{print; exit}"); ' +
+            '  hwserial=$(printf "%s\\n" "$raw" | awk "NR==1{print}"); ' +
+            '  dname=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==1{print; exit}"); ' +
+            '  model=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==2{print; exit}"); ' +
+            '  chars=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==3{print; exit}"); ' +
             '  wmsize=$(printf "%s\\n" "$raw" | awk "/Physical size:/{print \\$NF; exit}"); ' +
+            '  key="${hwserial:-$serial}"; ' +
+            '  [ -z "${seen[$key]:-}" ] || continue; ' +
+            '  seen[$key]=1; ' +
             '  clean=""; ' +
             '  case "$model" in ' +
             '    SM-X510*|SM-X516*) clean="Tab S9 FE" ;; ' +
@@ -111,10 +116,13 @@ Scope {
             '  if [[ "$chars" == *tablet* ]] || [[ "$model" == SM-X* ]] || [[ "$model" == SM-T* ]]; then kind="tablet"; fi; ' +
             '  tr="usb"; ' +
             '  if [[ "$serial" == *:* || "$serial" == *._adb-tls-connect._tcp* ]]; then tr="wifi"; fi; ' +
-            '  lmode="1920x1080@60"; ' +
+            '  lmode="1600x900@60"; ' +
             '  if [[ "$wmsize" =~ ^([0-9]+)x([0-9]+)$ ]]; then ' +
             '    w=${BASH_REMATCH[1]}; h=${BASH_REMATCH[2]}; ' +
             '    if [ "$h" -gt "$w" ]; then tmp=$w; w=$h; h=$tmp; fi; ' +
+            '    if [ "$w" -gt 1600 ]; then ' +
+            '      h=$(( (h * 1600 / w + 1) / 2 * 2 )); w=1600; ' +
+            '    fi; ' +
             '    lmode="${w}x${h}@60"; ' +
             '  fi; ' +
             '  printf "DEV:%s|%s|%s|%s|%s|%s\\n" "$serial" "$clean" "$model" "$kind" "$tr" "$lmode"; ' +
