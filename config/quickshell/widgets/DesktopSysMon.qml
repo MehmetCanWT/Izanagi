@@ -8,37 +8,114 @@ import ".."
 Scope {
     id: root
     property int cpuPct: 0
+    property int cpuTempC: 0
+    property double prevCpuUsed: 0
+    property double prevCpuTot: 0
+    property int gpuPct: 0
+    property int gpuTempC: 0
+    property string gpuState: "none"
     property int ramPct: 0
     property string ramText: "0.0G"
-    property int tempC: 0
 
     Timer {
         interval: 3000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: sysProc.running = true
+        onTriggered: {
+            if (!sysProc.running) sysProc.running = true
+        }
+    }
+
+    Timer {
+        id: initDeltaTimer
+        interval: 450
+        running: true
+        repeat: false
+        onTriggered: {
+            if (!sysProc.running) sysProc.running = true
+        }
     }
 
     Process {
         id: sysProc
         command: [
             "sh", "-c",
-            "cpu=$(awk '/^cpu /{u=$2+$4; t=$2+$4+$5; if (NR==1){print int(u*100/t)}}' /proc/stat 2>/dev/null); " +
-            "read -r mem_tot mem_avail <<< $(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print t, a}' /proc/meminfo 2>/dev/null); " +
-            "ram_pct=$(( (mem_tot - mem_avail) * 100 / mem_tot )); " +
+            "read -r _ u n s id io irq sirq st _ < /proc/stat; " +
+            "cpu_u=$((u + n + s + irq + sirq + st)); " +
+            "cpu_t=$((cpu_u + id + io)); " +
+            "cpu_tmp=0; " +
+            "for h in /sys/class/hwmon/hwmon*; do " +
+            "  nm=$(cat \"$h/name\" 2>/dev/null); " +
+            "  case \"$nm\" in coretemp|k10temp|zenpower|cpu_thermal) " +
+            "    v=$(cat \"$h/temp1_input\" 2>/dev/null); " +
+            "    if [ -n \"$v\" ]; then cpu_tmp=$((v / 1000)); break; fi ;; " +
+            "  esac; " +
+            "done; " +
+            "if [ \"$cpu_tmp\" -eq 0 ]; then " +
+            "  for z in /sys/class/thermal/thermal_zone*; do " +
+            "    if [ \"$(cat \"$z/type\" 2>/dev/null)\" = \"x86_pkg_temp\" ]; then " +
+            "      v=$(cat \"$z/temp\" 2>/dev/null); cpu_tmp=$(( ${v:-0} / 1000 )); break; " +
+            "    fi; " +
+            "  done; " +
+            "fi; " +
+            "if [ \"$cpu_tmp\" -eq 0 ]; then " +
+            "  v=$(cat /sys/class/hwmon/hwmon*/temp1_input 2>/dev/null | sort -nr | head -n1); " +
+            "  cpu_tmp=$(( ${v:-0} / 1000 )); " +
+            "fi; " +
+            "gpu_st=none; gpu_u=0; gpu_tmp=0; " +
+            "nv_rst=''; " +
+            "for d in /sys/class/drm/card[0-9]/device; do " +
+            "  if [ \"$(cat \"$d/vendor\" 2>/dev/null)\" = \"0x10de\" ]; then " +
+            "    nv_rst=$(cat \"$d/power/runtime_status\" 2>/dev/null); break; " +
+            "  fi; " +
+            "done; " +
+            "if command -v nvidia-smi >/dev/null 2>&1; then " +
+            "  if [ \"$nv_rst\" = \"suspended\" ]; then " +
+            "    gpu_st=idle; " +
+            "  else " +
+            "    nv=$(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1); " +
+            "    if [ -n \"$nv\" ]; then " +
+            "      gpu_st=active; " +
+            "      gpu_u=$(printf '%s' \"$nv\" | awk -F',' '{printf \"%d\", $1+0}'); " +
+            "      gpu_tmp=$(printf '%s' \"$nv\" | awk -F',' '{printf \"%d\", $2+0.5}'); " +
+            "    fi; " +
+            "  fi; " +
+            "fi; " +
+            "if [ \"$gpu_st\" = \"none\" ]; then " +
+            "  for d in /sys/class/drm/card[0-9]/device; do " +
+            "    if [ -r \"$d/gpu_busy_percent\" ]; then " +
+            "      gpu_st=active; gpu_u=$(cat \"$d/gpu_busy_percent\" 2>/dev/null); " +
+            "      gt=$(cat \"$d\"/hwmon/hwmon*/temp1_input 2>/dev/null | head -n1); " +
+            "      gpu_tmp=$(( ${gt:-0} / 1000 )); break; " +
+            "    fi; " +
+            "  done; " +
+            "fi; " +
+            "set -- $(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print t, a}' /proc/meminfo 2>/dev/null); " +
+            "mem_tot=${1:-0}; mem_avail=${2:-0}; " +
+            "ram_pct=$(( mem_tot > 0 ? (mem_tot - mem_avail) * 100 / mem_tot : 0 )); " +
             "ram_gb=$(awk -v u=$((mem_tot - mem_avail)) 'BEGIN{printf \"%.1fG\", u/1048576}'); " +
-            "tmp=$(cat /sys/class/hwmon/hwmon*/temp1_input 2>/dev/null | sort -nr | head -n1); " +
-            "tmp_c=$(( ${tmp:-0} / 1000 )); " +
-            "printf '%s\\n%s\\n%s\\n%s\\n' \"$cpu\" \"$ram_pct\" \"$ram_gb\" \"$tmp_c\""
+            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n' \"$cpu_u\" \"$cpu_t\" \"$cpu_tmp\" \"$gpu_st\" \"$gpu_u\" \"$gpu_tmp\" \"$ram_pct\" \"$ram_gb\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = this.text.split("\n")
-                root.cpuPct = parseInt(lines[0] || "0", 10) || 0
-                root.ramPct = parseInt(lines[1] || "0", 10) || 0
-                root.ramText = (lines[2] || "0.0G").trim()
-                root.tempC = parseInt(lines[3] || "0", 10) || 0
+                const u = parseFloat(lines[0] || "0") || 0
+                const t = parseFloat(lines[1] || "0") || 0
+                if (root.prevCpuTot > 0 && t > root.prevCpuTot) {
+                    root.cpuPct = Math.max(0, Math.min(100, Math.round(((u - root.prevCpuUsed) * 100) / (t - root.prevCpuTot))))
+                } else if (t > 0) {
+                    root.cpuPct = Math.max(0, Math.min(100, Math.round((u * 100) / t)))
+                }
+                root.prevCpuUsed = u
+                root.prevCpuTot = t
+
+                root.cpuTempC = parseInt(lines[2] || "0", 10) || 0
+                root.gpuState = (lines[3] || "none").trim()
+                root.gpuPct = parseInt(lines[4] || "0", 10) || 0
+                root.gpuTempC = parseInt(lines[5] || "0", 10) || 0
+                root.ramPct = parseInt(lines[6] || "0", 10) || 0
+                root.ramText = (lines[7] || "0.0G").trim()
             }
         }
     }
@@ -52,8 +129,8 @@ Scope {
             bottom: 28
             left: 28
         }
-        implicitWidth: 230
-        implicitHeight: col.implicitHeight + 24
+        implicitWidth: 250
+        implicitHeight: col.implicitHeight + 12
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.exclusiveZone: -1
@@ -78,12 +155,66 @@ Scope {
                     spacing: 3
                     RowLayout {
                         Layout.fillWidth: true
+                        spacing: 6
                         Text { text: "  CPU"; font.family: Theme.fontFamily; font.pixelSize: 12; color: "#e6ffffff"; style: Text.Outline; styleColor: "#aa000000"; Layout.fillWidth: true }
                         Text { text: root.cpuPct + "%"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: "#ffffff"; style: Text.Outline; styleColor: "#aa000000" }
+                        Text {
+                            visible: root.cpuTempC > 0
+                            text: root.cpuTempC + "°C"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            font.bold: true
+                            color: root.cpuTempC >= 85 ? Theme.error : Theme.accent
+                            style: Text.Outline
+                            styleColor: "#aa000000"
+                        }
                     }
                     Rectangle {
                         Layout.fillWidth: true; height: 5; radius: 3; color: "#55000000"
-                        Rectangle { width: parent.width * (Math.min(100, root.cpuPct) / 100); height: parent.height; radius: 3; color: Theme.accent }
+                        Rectangle {
+                            width: parent.width * (Math.min(100, root.cpuPct) / 100)
+                            height: parent.height; radius: 3; color: Theme.accent
+                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        }
+                    }
+                }
+
+                // GPU
+                ColumnLayout {
+                    visible: root.gpuState !== "none"
+                    Layout.fillWidth: true
+                    spacing: 3
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Text { text: "󰢮  GPU"; font.family: Theme.fontFamily; font.pixelSize: 12; color: "#e6ffffff"; style: Text.Outline; styleColor: "#aa000000"; Layout.fillWidth: true }
+                        Text {
+                            text: root.gpuState === "idle" ? "Sleep" : (root.gpuPct + "%")
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            font.bold: true
+                            color: root.gpuState === "idle" ? Theme.textDim : "#ffffff"
+                            style: Text.Outline
+                            styleColor: "#aa000000"
+                        }
+                        Text {
+                            visible: root.gpuState === "active" && root.gpuTempC > 0
+                            text: root.gpuTempC + "°C"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            font.bold: true
+                            color: root.gpuTempC >= 85 ? Theme.error : Theme.secondary
+                            style: Text.Outline
+                            styleColor: "#aa000000"
+                        }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 5; radius: 3; color: "#55000000"
+                        Rectangle {
+                            width: parent.width * (Math.min(100, root.gpuState === "idle" ? 0 : root.gpuPct) / 100)
+                            height: parent.height; radius: 3; color: Theme.secondary
+                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        }
                     }
                 }
 
@@ -98,22 +229,11 @@ Scope {
                     }
                     Rectangle {
                         Layout.fillWidth: true; height: 5; radius: 3; color: "#55000000"
-                        Rectangle { width: parent.width * (Math.min(100, root.ramPct) / 100); height: parent.height; radius: 3; color: Theme.tertiary }
-                    }
-                }
-
-                // Temp
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text { text: "  Temp"; font.family: Theme.fontFamily; font.pixelSize: 12; color: "#e6ffffff"; style: Text.Outline; styleColor: "#aa000000"; Layout.fillWidth: true }
-                    Text {
-                        text: root.tempC + "°C"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        font.bold: true
-                        color: root.tempC >= 80 ? Theme.error : "#ffffff"
-                        style: Text.Outline
-                        styleColor: "#aa000000"
+                        Rectangle {
+                            width: parent.width * (Math.min(100, root.ramPct) / 100)
+                            height: parent.height; radius: 3; color: Theme.tertiary
+                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        }
                     }
                 }
             }
