@@ -6,6 +6,7 @@ RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 STATE_FILE="$RUNTIME_DIR/izanagi-vmon"
 PORT=5900
 MODE="1920x1080@60"
+TARGET_SERIAL=""
 
 notify_msg() {
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Virtual Monitor" -i video-display "$1" "$2" || true
@@ -63,10 +64,15 @@ start_vmon() {
         exit 1
     fi
 
-    printf '%s:%s:%s\n' "$vpid" "$out" "$PORT" > "$STATE_FILE"
+    printf '%s:%s:%s:%s\n' "$vpid" "$out" "$PORT" "$TARGET_SERIAL" > "$STATE_FILE"
 
-    if command -v adb >/dev/null 2>&1 && [ -n "$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1; exit}')" ]; then
-        adb reverse "tcp:$PORT" "tcp:$PORT" >/dev/null 2>&1 && usb_hint=" · USB: 127.0.0.1:$PORT" || true
+    if command -v adb >/dev/null 2>&1; then
+        if [ -z "$TARGET_SERIAL" ]; then
+            TARGET_SERIAL="$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1; exit}')"
+        fi
+        if [ -n "$TARGET_SERIAL" ]; then
+            adb -s "$TARGET_SERIAL" reverse "tcp:$PORT" "tcp:$PORT" >/dev/null 2>&1 && usb_hint=" · USB: 127.0.0.1:$PORT" || true
+        fi
     fi
 
     lan_ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1); exit}')"
@@ -75,9 +81,9 @@ start_vmon() {
 
 stop_vmon() {
     local quiet="${1:-}"
-    local pid="" out="" port="$PORT"
+    local pid="" out="" port="$PORT" serial=""
     if [ -f "$STATE_FILE" ]; then
-        IFS=: read -r pid out port < "$STATE_FILE" || true
+        IFS=: read -r pid out port serial < "$STATE_FILE" || true
         rm -f "$STATE_FILE"
     fi
 
@@ -92,7 +98,11 @@ stop_vmon() {
     fi
 
     if command -v adb >/dev/null 2>&1; then
-        adb reverse --remove "tcp:${port:-5900}" >/dev/null 2>&1 || true
+        if [ -n "$serial" ]; then
+            adb -s "$serial" reverse --remove "tcp:${port:-5900}" >/dev/null 2>&1 || true
+        else
+            adb reverse --remove "tcp:${port:-5900}" >/dev/null 2>&1 || true
+        fi
     fi
 
     [ "$quiet" = "--quiet" ] || notify_msg "Sanal Monitör Kapatıldı" "Sanal ekran kaldırıldı"
@@ -102,8 +112,9 @@ ACTION="${1:-toggle}"
 shift || true
 for arg in "$@"; do
     case "$arg" in
-        --port=*) PORT="${arg#--port=}" ;;
-        *)        MODE="$arg" ;;
+        --port=*)   PORT="${arg#--port=}" ;;
+        --serial=*) TARGET_SERIAL="${arg#--serial=}" ;;
+        *)          MODE="$arg" ;;
     esac
 done
 

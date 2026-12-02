@@ -12,6 +12,8 @@ Scope {
     property int charge: -1
     property bool charging: false
     property bool vmonOn: false
+    signal mirrorRequested()
+    signal secondScreenRequested()
 
     Timer {
         interval: 4000
@@ -145,7 +147,7 @@ Scope {
                             id: mirrorMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/phone-mirror"])
+                            onClicked: root.mirrorRequested()
                         }
                     }
 
@@ -171,10 +173,7 @@ Scope {
                             id: vmonMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: {
-                                root.vmonOn = !root.vmonOn
-                                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/virtual-monitor", "toggle"])
-                            }
+                            onClicked: root.secondScreenRequested()
                         }
                     }
                 }

@@ -37,7 +37,11 @@ ShellRoot {
     DesktopClock {}
     DesktopMusic {}
     DesktopSysMon {}
-    DesktopPhone {}
+    DesktopPhone {
+        onMirrorRequested: castMenu.openMirror()
+        onSecondScreenRequested: castMenu.openSecondScreen()
+    }
+    CastMenu { id: castMenu }
     PowerMenu { id: powerMenu }
     WindowSwitcher {}
     LockScreen {}
