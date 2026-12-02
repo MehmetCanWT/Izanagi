@@ -13,6 +13,7 @@ Izanagi/
 │   ├── gtk-4.0/            # GTK 4 / libadwaita settings + dynamic Matugen colors
 │   ├── hypr/               # Modular Hyprland Lua config, hypridle, hyprpaper & scripts
 │   ├── matugen/            # Material You 3 templates (Quickshell, Hyprland, Ghostty, GTK, Luciole)
+│   ├── nbfc/               # nbfc-linux active settings & Acer Nitro AN515-57 custom fan curve
 │   ├── quickshell/         # Modular QML shell (`components/`, `bar/`, `menus/`, `overlays/`, `widgets/`)
 │   ├── rustfetch/          # System fetch config & logos
 │   └── swayimg/            # Lightweight Wayland image viewer config (60% WASD)
@@ -34,7 +35,7 @@ Izanagi/
 - **KeybindsMenu (`SUPER + K`):** Live searchable overview parsed from `keybinds.lua`.
 - **Control Menus:** Wi-Fi (`nmcli`), Bluetooth (`bluetoothctl`), Audio (`wpctl` sink/mic), Brightness, Battery (`powerprofilesctl` + Acer Nitro 80% lock), Calendar + MPRIS, Power (`Lock`/`Reboot`/`Shutdown`).
 - **OSD & Notifications:** Native `NotificationServer` (bottom-right) + Volume/Brightness OSD.
-- **Desktop Widgets (`WlrLayer.Bottom`):** Minimal Clock & Date, Now Playing (MPRIS + `sonata:motionArtUrl` MP4 cover + 5-line smooth synced lyrics), Phone Battery (KDE Connect), System Monitor (CPU / RAM / Temp).
+- **Desktop Widgets (`WlrLayer.Bottom`):** Minimal Clock & Date, Now Playing (MPRIS + `sonata:motionArtUrl` MP4 cover + 5-line smooth synced lyrics), Phone Battery (KDE Connect), System Monitor (CPU + Temp / GPU + Temp / RAM).
 - **Session & Switcher:** Quickshell Lock Screen (`SUPER + L` via `WlSessionLock` + PAM), Windows-style live `ScreencopyView` Window Switcher (`ALT + Tab`).
 
 ## Installation

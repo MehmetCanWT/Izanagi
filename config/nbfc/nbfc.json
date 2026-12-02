@@ -1,0 +1,21 @@
+{
+ "SelectedConfigId": "Acer Nitro AN515-57 Custom",
+ "EmbeddedControllerType": "ec_sys",
+ "FanTemperatureSources": [
+  {
+   "FanIndex": 0,
+   "TemperatureAlgorithmType": "Average",
+   "Sensors": [
+    "@CPU"
+   ]
+  },
+  {
+   "FanIndex": 1,
+   "TemperatureAlgorithmType": "Max",
+   "Sensors": [
+    "@GPU",
+    "@CPU"
+   ]
+  }
+ ]
+}

@@ -74,6 +74,15 @@ if command -v xdg-mime >/dev/null 2>&1 && [ -f /usr/share/applications/swayimg.d
     xdg-mime default swayimg.desktop image/png image/jpeg image/webp image/gif image/bmp image/tiff image/avif image/jxl || true
 fi
 
+# Install NBFC fan control profile if nbfc-linux is installed
+if [ -d "$SCRIPT_DIR/config/nbfc" ] && command -v nbfc >/dev/null 2>&1; then
+    echo "==> Installing NBFC config to /etc/nbfc..."
+    sudo mkdir -p /etc/nbfc/configs
+    sudo cp -f "$SCRIPT_DIR/config/nbfc/nbfc.json" /etc/nbfc/nbfc.json
+    sudo cp -f "$SCRIPT_DIR/config/nbfc/configs/"*.json /etc/nbfc/configs/
+    sudo systemctl enable --now nbfc_service || true
+fi
+
 # Install & enable Hyprland plugins via hyprpm
 if command -v hyprpm >/dev/null 2>&1; then
     echo "==> Installing Hyprland plugins via hyprpm..."
