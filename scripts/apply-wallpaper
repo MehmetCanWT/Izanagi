@@ -5,7 +5,7 @@ WP="${1:-}"
 [ -n "$WP" ] && [ -f "$WP" ] || { echo "Usage: $0 <wallpaper-path>" >&2; exit 1; }
 
 # 1. Persist & apply wallpaper via hyprpaper
-printf '# Hyprpaper 0.8+ Block Syntax Configuration\n\nwallpaper {\n    monitor =\n    path = %s\n    fit_mode = cover\n}\n' "$WP" > "$HOME/.config/hypr/hyprpaper.conf"
+printf '# Hyprpaper 0.8+ Block Syntax Configuration\n\nsplash = false\n\nwallpaper {\n    monitor =\n    path = %s\n    fit_mode = cover\n}\n' "$WP" > "$HOME/.config/hypr/hyprpaper.conf"
 
 if pgrep -x hyprpaper >/dev/null 2>&1; then
     hyprctl hyprpaper wallpaper ",$WP,cover" >/dev/null 2>&1 || true
