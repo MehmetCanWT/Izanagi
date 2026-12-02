@@ -91,16 +91,48 @@ ARGS=(
     --audio-bit-rate=128K
     --audio-buffer=30
     --keyboard=uhid
+    --shortcut-mod=lalt
     --stay-awake
 )
 
+LOCKED=0
 if [ "$KEEP_SCREEN" -eq 0 ]; then
-    # AMOLED burn-in protection: keep physical panel completely off while mirroring and on exit
-    ARGS+=(--turn-screen-off --power-off-on-close)
+    ARGS+=(--power-off-on-close)
+    if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" 2>/dev/null | grep -q 'true'; then
+        LOCKED=1
+    else
+        # AMOLED burn-in protection: keep physical panel completely off while unlocked & mirroring
+        ARGS+=(--turn-screen-off)
+    fi
 fi
 
-command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
-    "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL · Fiziksel AMOLED ekran kapalı" || true
+WATCHER_PID=""
+cleanup_watcher() {
+    [ -n "$WATCHER_PID" ] && kill "$WATCHER_PID" 2>/dev/null || true
+}
+trap cleanup_watcher EXIT INT TERM
+
+if [ "$LOCKED" -eq 1 ]; then
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
+        "Telefon Kilitli" "Kilidi açınca fiziksel ekran otomatik kapanacak (manuel: ALT+O)" || true
+    (
+        for _ in $(seq 1 120); do
+            sleep 1
+            pgrep -x scrcpy >/dev/null 2>&1 || exit 0
+            if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" 2>/dev/null | grep -q 'false'; then
+                sleep 0.4
+                command -v hyprctl >/dev/null 2>&1 && hyprctl dispatch sendshortcut "ALT,o,class:^(scrcpy)$" >/dev/null 2>&1 || true
+                command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
+                    "AMOLED Koruma Aktif" "Kilit açıldı · Fiziksel ekran kapatıldı" || true
+                exit 0
+            fi
+        done
+    ) >/dev/null 2>&1 &
+    WATCHER_PID=$!
+elif [ "$KEEP_SCREEN" -eq 0 ]; then
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
+        "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL · Fiziksel AMOLED ekran kapalı (ALT+Shift+O ile aç)" || true
+fi
 
 START_TS=$(date +%s)
 set +e
@@ -111,6 +143,7 @@ set -e
 ELAPSED=$(( $(date +%s) - START_TS ))
 # Some older tablets lack MediaCodec H.265 encoder; fall back immediately to H.264
 if [ "$RC" -ne 0 ] && [ "$ELAPSED" -le 4 ]; then
-    exec scrcpy "${ARGS[@]}" --video-codec=h264
+    scrcpy "${ARGS[@]}" --video-codec=h264
+    RC=$?
 fi
 exit "$RC"
