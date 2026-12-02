@@ -103,7 +103,7 @@ run_scrcpy() {
     rc=$?
     set -e
     elapsed=$(( $(date +%s) - start_ts ))
-    if [ "$rc" -ne 0 ] && [ "$elapsed" -le 4 ]; then
+    if [ "$rc" -ne 0 ] && [ "$rc" -ne 143 ] && [ "$elapsed" -le 4 ] && [ ! -s "${RELAUNCH_FLAG:-/nonexistent}" ]; then
         scrcpy "${ARGS[@]}" "$@" --video-codec=h264
         rc=$?
     fi
