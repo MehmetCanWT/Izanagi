@@ -65,7 +65,6 @@ cd ~/Code/Izanagi && ./install.sh
 - `SUPER + F` — Toggle Fullscreen
 - `SUPER + D` — Show/Hide Desktop Windows
 - `SUPER + G` — Toggle Smart Game Mode (no blur/anim + Performance)
-- `SUPER + M` — Android Phone/Tablet Mirror (`scrcpy`, AMOLED screen off)
 - `SUPER + SHIFT + M` — Toggle Virtual 2nd Monitor (`HEADLESS` + `wayvnc`)
 - `Print` / `Shift + Print` — Region / Fullscreen Screenshot
 

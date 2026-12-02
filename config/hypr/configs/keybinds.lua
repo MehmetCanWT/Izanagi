@@ -64,7 +64,6 @@ hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/hypr/scripts/show-desktop.
 
 -- Smart Game Mode, Phone Mirror (AMOLED Screen-Off), & Virtual Monitor
 hl.bind(mainMod .. " + G",         hl.dsp.exec_cmd("~/.local/bin/game-mode toggle"))
-hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("qs ipc call cast openMirror"))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("qs ipc call cast openSecondScreen"))
 hl.bind("ALT + R", function()
     local w = hl.get_active_window()
