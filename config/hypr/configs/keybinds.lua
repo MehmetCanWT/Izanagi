@@ -66,6 +66,14 @@ hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/hypr/scripts/show-desktop.
 hl.bind(mainMod .. " + G",         hl.dsp.exec_cmd("~/.local/bin/game-mode toggle"))
 hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("qs ipc call cast openMirror"))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("qs ipc call cast openSecondScreen"))
+hl.bind("ALT + R", function()
+    local w = hl.get_active_window()
+    if w ~= nil and w.class == "scrcpy" then
+        hl.exec_cmd("~/.local/bin/phone-rotate")
+    elseif w ~= nil then
+        hl.dispatch(hl.dsp.pass({ window = "address:" .. w.address }))
+    end
+end)
 
 -- Scroll through workspaces
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

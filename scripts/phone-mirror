@@ -112,12 +112,20 @@ if [[ "$ROTATE" =~ ^(0|90|180|270)$ ]]; then
     ARGS+=(--display-orientation="$ROTATE")
 fi
 
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+LOCK_PID_FILE="$RUNTIME_DIR/izanagi-mirror.pid"
+ROT_FLAG="$RUNTIME_DIR/izanagi-rotated-${SERIAL//[^a-zA-Z0-9._-]/_}"
+
+restore_rotation() {
+    if [ -f "$ROT_FLAG" ]; then
+        rm -f "$ROT_FLAG"
+        adb -s "$SERIAL" shell "wm fixed-to-user-rotation default; wm user-rotation free" </dev/null >/dev/null 2>&1 || true
+    fi
+}
+
 run_scrcpy() {
     scrcpy "${ARGS[@]}" "$@"
 }
-
-RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-LOCK_PID_FILE="$RUNTIME_DIR/izanagi-mirror.pid"
 
 if [ -f "$LOCK_PID_FILE" ]; then
     old_pid="$(cat "$LOCK_PID_FILE" 2>/dev/null || true)"
@@ -139,13 +147,23 @@ fi
 if [ "$KEEP_SCREEN" -eq 1 ]; then
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
         "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL" || true
-    exec scrcpy "${ARGS[@]}"
+    set +e
+    run_scrcpy
+    RC=$?
+    set -e
+    restore_rotation
+    exit "$RC"
 fi
 
 if [ "$LOCKED" -eq 0 ]; then
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
-        "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL · Fiziksel AMOLED ekran kapalı (ALT+Shift+O ile aç)" || true
-    exec scrcpy "${ARGS[@]}" --turn-screen-off --power-off-on-close
+        "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL · Fiziksel AMOLED ekran kapalı (ALT+R: Döndür)" || true
+    set +e
+    run_scrcpy --turn-screen-off --power-off-on-close
+    RC=$?
+    set -e
+    restore_rotation
+    exit "$RC"
 fi
 
 # Phone is locked: keep physical display alive during unlock, then seamlessly switch to --turn-screen-off
@@ -163,6 +181,7 @@ cleanup_temp() {
         kill "$SCRCPY_PID" 2>/dev/null || true
     fi
     rm -f "$RELAUNCH_FLAG" "$LOCK_PID_FILE"
+    restore_rotation
 }
 trap cleanup_temp EXIT INT TERM HUP
 echo "$$" > "$LOCK_PID_FILE"
@@ -206,8 +225,13 @@ if [ -s "$RELAUNCH_FLAG" ]; then
     trap - EXIT INT TERM HUP
     sleep 0.25
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
-        "AMOLED Koruma Aktif" "Kilit açıldı · Fiziksel ekran kapatıldı (ALT+Shift+O ile aç)" || true
-    exec scrcpy "${ARGS[@]}" --turn-screen-off --power-off-on-close
+        "AMOLED Koruma Aktif" "Kilit açıldı · Fiziksel ekran kapatıldı (ALT+R: Döndür)" || true
+    set +e
+    run_scrcpy --turn-screen-off --power-off-on-close
+    RC=$?
+    set -e
+    restore_rotation
+    exit "$RC"
 fi
 
 exit "$RC"

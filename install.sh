@@ -38,7 +38,7 @@ if [ -d "$SCRIPT_DIR/assets/fonts" ]; then
 fi
 
 # Install helper scripts
-for script in game-run game-mode phone-mirror virtual-monitor apply-wallpaper; do
+for script in game-run game-mode phone-mirror phone-rotate virtual-monitor apply-wallpaper; do
     if [ -f "$SCRIPT_DIR/scripts/$script" ]; then
         install -Dm755 "$SCRIPT_DIR/scripts/$script" "$HOME/.local/bin/$script"
     fi

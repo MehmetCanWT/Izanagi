@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Toggle active scrcpy device between Portrait (0) and Landscape (1) cleanly.
+SERIAL=""
+if command -v pgrep >/dev/null 2>&1; then
+    SERIAL="$(ps -eo args | awk '/scrcpy/ && /-s /{for(i=1;i<=NF;i++) if($i=="-s"){print $(i+1); exit}}' || true)"
+fi
+if [ -z "$SERIAL" ] && command -v adb >/dev/null 2>&1; then
+    SERIAL="$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1; exit}')"
+fi
+[ -n "$SERIAL" ] || exit 0
+
+STATE_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+ROT_FLAG="$STATE_DIR/izanagi-rotated-${SERIAL//[^a-zA-Z0-9._-]/_}"
+
+cur="$(adb -s "$SERIAL" shell "wm user-rotation" </dev/null 2>/dev/null | tr -d '\r' || true)"
+if [[ "$cur" == *"lock 1"* ]] || [[ "$cur" == *"lock 3"* ]]; then
+    adb -s "$SERIAL" shell "wm fixed-to-user-rotation enabled; wm user-rotation lock 0" </dev/null >/dev/null 2>&1 || true
+    rm -f "$ROT_FLAG"
+else
+    touch "$ROT_FLAG"
+    adb -s "$SERIAL" shell "wm fixed-to-user-rotation enabled; wm user-rotation lock 1" </dev/null >/dev/null 2>&1 || true
+fi
