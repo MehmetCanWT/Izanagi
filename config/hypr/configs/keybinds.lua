@@ -62,6 +62,11 @@ hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:mag
 -- Show Desktop Toggle
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/hypr/scripts/show-desktop.sh"))
 
+-- Smart Game Mode, Phone Mirror (AMOLED Screen-Off), & Virtual Monitor
+hl.bind(mainMod .. " + G",         hl.dsp.exec_cmd("~/.local/bin/game-mode toggle"))
+hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd("~/.local/bin/phone-mirror"))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("~/.local/bin/virtual-monitor toggle"))
+
 -- Scroll through workspaces
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))

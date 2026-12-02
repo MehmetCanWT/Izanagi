@@ -18,6 +18,7 @@ Scope {
     property string limitType: ""
     property bool limitEnabled: false
     property bool wakeLock: false
+    property bool gameMode: false
     property string statusMsg: ""
     signal changed()
 
@@ -62,6 +63,12 @@ Scope {
         actionProc.running = true
     }
 
+    function toggleGameMode() {
+        root.gameMode = !root.gameMode
+        actionProc.command = [Quickshell.env("HOME") + "/.local/bin/game-mode", root.gameMode ? "on" : "off"]
+        actionProc.running = true
+    }
+
     function toggleBatteryLimit() {
         if (!root.limitPath) return
         const nextBool = !root.limitEnabled
@@ -91,7 +98,8 @@ Scope {
             "if [ -z \"$lp\" ] && [ -e \"$bat/charge_control_end_threshold\" ]; then " +
             "  lp=\"$bat/charge_control_end_threshold\"; lt=\"pct\"; lv=$(cat \"$lp\" 2>/dev/null || echo 100); " +
             "fi; " +
-            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n' \"$cap\" \"$st\" \"$full\" \"$des\" \"$cur\" \"$volt\" \"$pwr\" \"$prof\" \"$lp\" \"$lt\" \"$lv\""
+            "gm=$(\"$HOME/.local/bin/game-mode\" status 2>/dev/null || echo off); " +
+            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n' \"$cap\" \"$st\" \"$full\" \"$des\" \"$cur\" \"$volt\" \"$pwr\" \"$prof\" \"$lp\" \"$lt\" \"$lv\" \"$gm\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -117,6 +125,7 @@ Scope {
                 if (root.limitType === "pct") root.limitEnabled = (parseInt(lv, 10) || 100) <= 85
                 else if (root.limitType === "bool") root.limitEnabled = lv === "1"
                 else root.limitEnabled = false
+                root.gameMode = (lines[11] || "").trim() === "on"
             }
         }
     }
@@ -288,6 +297,41 @@ Scope {
                     active: root.limitEnabled
                     activeText: "80%"
                     onToggled: root.toggleBatteryLimit()
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            height: 44
+            radius: 10
+            color: Theme.surfaceContainer
+
+            RowLayout {
+                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                spacing: 8
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+                    Text {
+                        text: "󰊖  Smart Game Mode"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: root.gameMode ? Theme.accent : "#ffffff"
+                    }
+                    Text {
+                        text: root.gameMode ? "Effects off · Performance active" : "No blur/anim · Performance"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                        color: Theme.textDim
+                    }
+                }
+
+                TogglePill {
+                    active: root.gameMode
+                    onToggled: root.toggleGameMode()
                 }
             }
         }

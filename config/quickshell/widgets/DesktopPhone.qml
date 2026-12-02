@@ -11,13 +11,16 @@ Scope {
     property bool reachable: false
     property int charge: -1
     property bool charging: false
+    property bool vmonOn: false
 
     Timer {
-        interval: 5000
+        interval: 4000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: phoneProc.running = true
+        onTriggered: {
+            if (!phoneProc.running) phoneProc.running = true
+        }
     }
 
     Process {
@@ -25,12 +28,13 @@ Scope {
         command: [
             "sh", "-c",
             "id=$(kdeconnect-cli -l --id-only 2>/dev/null | head -n1); " +
-            "if [ -z \"$id\" ]; then printf '\\nfalse\\n-1\\nfalse\\n'; exit 0; fi; " +
+            "vm=$(\"$HOME/.local/bin/virtual-monitor\" status 2>/dev/null || echo off); " +
+            "if [ -z \"$id\" ]; then printf '\\nfalse\\n-1\\nfalse\\n%s\\n' \"$vm\"; exit 0; fi; " +
             "name=$(qdbus6 org.kde.kdeconnect \"/modules/kdeconnect/devices/$id\" org.kde.kdeconnect.device.name 2>/dev/null || true); " +
             "reach=$(qdbus6 org.kde.kdeconnect \"/modules/kdeconnect/devices/$id\" org.kde.kdeconnect.device.isReachable 2>/dev/null || echo false); " +
             "chg=$(qdbus6 org.kde.kdeconnect \"/modules/kdeconnect/devices/$id/battery\" org.kde.kdeconnect.device.battery.charge 2>/dev/null || echo -1); " +
             "is_c=$(qdbus6 org.kde.kdeconnect \"/modules/kdeconnect/devices/$id/battery\" org.kde.kdeconnect.device.battery.isCharging 2>/dev/null || echo false); " +
-            "printf '%s\\n%s\\n%s\\n%s\\n' \"$name\" \"$reach\" \"$chg\" \"$is_c\""
+            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n' \"$name\" \"$reach\" \"$chg\" \"$is_c\" \"$vm\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -40,21 +44,22 @@ Scope {
                 const c = parseInt((lines[2] || "-1").trim(), 10)
                 root.charge = isNaN(c) ? -1 : c
                 root.charging = (lines[3] || "").trim() === "true"
+                root.vmonOn = (lines[4] || "").trim() === "on"
             }
         }
     }
 
     PanelWindow {
-        visible: root.deviceName.length > 0
+        visible: root.deviceName.length > 0 || root.vmonOn
         anchors {
             bottom: true
             left: true
         }
         margins {
-            bottom: 158
+            bottom: 168
             left: 28
         }
-        implicitWidth: 230
+        implicitWidth: 250
         implicitHeight: col.implicitHeight + 12
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Bottom
@@ -75,6 +80,7 @@ Scope {
                 spacing: 4
 
                 RowLayout {
+                    visible: root.deviceName.length > 0
                     Layout.fillWidth: true
                     Text {
                         text: (root.charging ? "󰂄  " : "  ") + root.deviceName
@@ -99,7 +105,7 @@ Scope {
                 }
 
                 Rectangle {
-                    visible: root.reachable && root.charge >= 0
+                    visible: root.deviceName.length > 0 && root.reachable && root.charge >= 0
                     Layout.fillWidth: true
                     height: 5
                     radius: 3
@@ -110,6 +116,66 @@ Scope {
                         height: parent.height
                         radius: 3
                         color: root.charge <= 20 ? Theme.error : Theme.accent
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 22
+                        radius: 6
+                        color: mirrorMouse.containsMouse ? "#aa2a2a3c" : "#7711111b"
+                        border.width: 1
+                        border.color: "#44ffffff"
+                        Behavior on color { ColorAnimation { duration: 110 } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰄜  Mirror"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: "#ffffff"
+                        }
+
+                        MouseArea {
+                            id: mirrorMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/phone-mirror"])
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 22
+                        radius: 6
+                        color: root.vmonOn ? Theme.primaryContainer : (vmonMouse.containsMouse ? "#aa2a2a3c" : "#7711111b")
+                        border.width: 1
+                        border.color: root.vmonOn ? Theme.accent : "#44ffffff"
+                        Behavior on color { ColorAnimation { duration: 110 } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.vmonOn ? "󰍹  2nd ON" : "󰍹  2nd Screen"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: root.vmonOn ? Theme.accent : "#ffffff"
+                        }
+
+                        MouseArea {
+                            id: vmonMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: {
+                                root.vmonOn = !root.vmonOn
+                                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/virtual-monitor", "toggle"])
+                            }
+                        }
                     }
                 }
             }

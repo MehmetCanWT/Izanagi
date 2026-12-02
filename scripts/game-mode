@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Smart Game Mode controller for Hyprland + powerprofilesctl
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+STATE_FILE="$RUNTIME_DIR/izanagi-gamemode"
+PROF_FILE="$RUNTIME_DIR/izanagi-gamemode.profile"
+
+ACTION="${1:-toggle}"
+QUIET=0
+for arg in "$@"; do
+    case "$arg" in
+        --quiet|-q) QUIET=1 ;;
+    esac
+done
+
+notify_msg() {
+    [ "$QUIET" -eq 1 ] && return 0
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Game Mode" -i input-gaming "$1" "$2" || true
+}
+
+is_active() {
+    [ -f "$STATE_FILE" ]
+}
+
+enable_mode() {
+    if is_active; then
+        return 0
+    fi
+
+    if command -v powerprofilesctl >/dev/null 2>&1; then
+        powerprofilesctl get 2>/dev/null > "$PROF_FILE" || echo "balanced" > "$PROF_FILE"
+        powerprofilesctl set performance 2>/dev/null || true
+    fi
+
+    if command -v hyprctl >/dev/null 2>&1; then
+        hyprctl --batch \
+            "keyword animations:enabled 0; keyword decoration:shadow:enabled 0; keyword decoration:blur:enabled 0; keyword general:gaps_in 0; keyword general:gaps_out 0; keyword general:border_size 1; keyword decoration:rounding 0; keyword misc:vfr 0" \
+            >/dev/null 2>&1 || true
+    fi
+
+    echo "on" > "$STATE_FILE"
+    notify_msg "Akıllı Oyun Modu Açıldı" "Blur/animasyon kapalı · Performance profili aktif"
+}
+
+disable_mode() {
+    rm -f "$STATE_FILE"
+
+    if command -v powerprofilesctl >/dev/null 2>&1 && [ -f "$PROF_FILE" ]; then
+        prev_prof="$(cat "$PROF_FILE" 2>/dev/null || echo balanced)"
+        powerprofilesctl set "${prev_prof:-balanced}" 2>/dev/null || true
+    fi
+    rm -f "$PROF_FILE"
+
+    if command -v hyprctl >/dev/null 2>&1; then
+        hyprctl reload >/dev/null 2>&1 || true
+    fi
+
+    notify_msg "Akıllı Oyun Modu Kapatıldı" "Efektler ve güç profili geri yüklendi"
+}
+
+case "$ACTION" in
+    on)     enable_mode ;;
+    off)    disable_mode ;;
+    status) is_active && echo "on" || echo "off" ;;
+    toggle) is_active && disable_mode || enable_mode ;;
+    *)
+        echo "Usage: $0 {on|off|toggle|status} [--quiet]" >&2
+        exit 1
+        ;;
+esac

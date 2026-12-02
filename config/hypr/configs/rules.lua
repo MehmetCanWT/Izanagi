@@ -74,3 +74,15 @@ hl.window_rule({
     no_blur   = true,
     no_shadow = true,
 })
+
+-- Android Phone/Tablet Mirror (scrcpy): floating & zero compositor latency
+hl.window_rule({
+    name      = "scrcpy-mirror",
+    match     = { class = "^(scrcpy)$" },
+    float     = true,
+    center    = true,
+    immediate = true,
+    no_anim   = true,
+    no_blur   = true,
+    no_shadow = true,
+})

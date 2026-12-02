@@ -19,7 +19,10 @@ Izanagi/
 │   └── swayimg/            # Lightweight Wayland image viewer config (60% WASD)
 ├── scripts/
 │   ├── apply-wallpaper     # Hyprpaper + vibrant Matugen theme applier
-│   └── game-run            # NVIDIA PRIME + Vulkan offload launcher
+│   ├── game-mode           # Smart Game Mode (disable blur/anim + performance profile)
+│   ├── game-run            # NVIDIA PRIME + Vulkan + Smart Game Mode + idle inhibit
+│   ├── phone-mirror        # Low-latency Android scrcpy mirror (AMOLED screen-off guard)
+│   └── virtual-monitor     # Hyprland headless display + WayVNC (phone/tablet 2nd screen)
 ├── assets/
 │   ├── fonts/              # 0xProto Nerd Font
 │   └── wallpapers/         # Bundled wallpapers
@@ -60,6 +63,10 @@ cd ~/Code/Izanagi && ./install.sh
 - `SUPER + Q` — Close Open Shell Overlay or Active Window
 - `SUPER + C` — Toggle Floating
 - `SUPER + F` — Toggle Fullscreen
+- `SUPER + D` — Show/Hide Desktop Windows
+- `SUPER + G` — Toggle Smart Game Mode (no blur/anim + Performance)
+- `SUPER + M` — Android Phone/Tablet Mirror (`scrcpy`, AMOLED screen off)
+- `SUPER + SHIFT + M` — Toggle Virtual 2nd Monitor (`HEADLESS` + `wayvnc`)
 - `Print` / `Shift + Print` — Region / Fullscreen Screenshot
 
 ## Hyprland Plugins (`hyprpm`)

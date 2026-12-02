@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Virtual Headless Monitor + WayVNC streamer for Phone/Tablet 2nd Display
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+STATE_FILE="$RUNTIME_DIR/izanagi-vmon"
+PORT=5900
+MODE="1920x1080@60"
+
+notify_msg() {
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Virtual Monitor" -i video-display "$1" "$2" || true
+}
+
+parse_mode() {
+    case "$1" in
+        tablet) echo "2000x1200@60" ;;
+        phone)  echo "2400x1080@60" ;;
+        fhd)    echo "1920x1080@60" ;;
+        *)      echo "$1" ;;
+    esac
+}
+
+is_running() {
+    [ -f "$STATE_FILE" ] || return 1
+    local pid
+    pid="$(awk -F: '{print $1}' "$STATE_FILE" 2>/dev/null || true)"
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+start_vmon() {
+    if ! command -v wayvnc >/dev/null 2>&1; then
+        notify_msg "wayvnc kurulu değil" "Kurmak için: sudo pacman -S wayvnc"
+        exit 1
+    fi
+
+    if is_running; then
+        stop_vmon --quiet
+    fi
+
+    local req_mode fps out lan_ip usb_hint=""
+    req_mode="$(parse_mode "$MODE")"
+    fps="${req_mode##*@}"
+    [[ "$fps" =~ ^[0-9]+$ ]] || fps=60
+
+    hyprctl output create headless >/dev/null 2>&1 || true
+    sleep 0.25
+
+    out="$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.name | startswith("HEADLESS-")) | .name' | tail -n1)"
+    if [ -z "$out" ]; then
+        notify_msg "Sanal Monitör Başlatılamadı" "Hyprland HEADLESS çıktısı oluşturulamadı"
+        exit 1
+    fi
+
+    hyprctl keyword monitor "$out,$req_mode,auto-right,1" >/dev/null 2>&1 || true
+
+    setsid -f wayvnc -o "$out" -f "$fps" 0.0.0.0 "$PORT" >/dev/null 2>&1
+    sleep 0.35
+    local vpid
+    vpid="$(pgrep -n -x wayvnc || true)"
+    if [ -z "$vpid" ]; then
+        hyprctl output remove "$out" >/dev/null 2>&1 || true
+        notify_msg "WayVNC Başlatılamadı" "wayvnc başlatma hatası"
+        exit 1
+    fi
+
+    printf '%s:%s:%s\n' "$vpid" "$out" "$PORT" > "$STATE_FILE"
+
+    if command -v adb >/dev/null 2>&1 && [ -n "$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1; exit}')" ]; then
+        adb reverse "tcp:$PORT" "tcp:$PORT" >/dev/null 2>&1 && usb_hint=" · USB: 127.0.0.1:$PORT" || true
+    fi
+
+    lan_ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1); exit}')"
+    notify_msg "Sanal Monitör Açık ($out)" "Çözünürlük: $req_mode · Ağ: ${lan_ip:-localhost}:$PORT$usb_hint"
+}
+
+stop_vmon() {
+    local quiet="${1:-}"
+    local pid="" out="" port="$PORT"
+    if [ -f "$STATE_FILE" ]; then
+        IFS=: read -r pid out port < "$STATE_FILE" || true
+        rm -f "$STATE_FILE"
+    fi
+
+    [ -n "$pid" ] && kill "$pid" 2>/dev/null || pkill -x wayvnc 2>/dev/null || true
+
+    if [ -n "$out" ]; then
+        hyprctl output remove "$out" >/dev/null 2>&1 || true
+    else
+        for h in $(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.name | startswith("HEADLESS-")) | .name'); do
+            hyprctl output remove "$h" >/dev/null 2>&1 || true
+        done
+    fi
+
+    if command -v adb >/dev/null 2>&1; then
+        adb reverse --remove "tcp:${port:-5900}" >/dev/null 2>&1 || true
+    fi
+
+    [ "$quiet" = "--quiet" ] || notify_msg "Sanal Monitör Kapatıldı" "Sanal ekran kaldırıldı"
+}
+
+ACTION="${1:-toggle}"
+shift || true
+for arg in "$@"; do
+    case "$arg" in
+        --port=*) PORT="${arg#--port=}" ;;
+        *)        MODE="$arg" ;;
+    esac
+done
+
+case "$ACTION" in
+    start)  start_vmon ;;
+    stop)   stop_vmon ;;
+    status) is_running && echo "on" || echo "off" ;;
+    toggle) is_running && stop_vmon || start_vmon ;;
+    *)
+        echo "Usage: $0 {start|stop|toggle|status} [WxH@FPS|tablet|phone|fhd] [--port=5900]" >&2
+        exit 1
+        ;;
+esac

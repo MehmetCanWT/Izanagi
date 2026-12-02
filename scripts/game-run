@@ -1,12 +1,33 @@
 #!/usr/bin/env bash
-# Universal NVIDIA PRIME + Vulkan launcher for Steam, Lutris, Heroic, and native games
+# Universal NVIDIA PRIME + Vulkan + Smart Game Mode launcher for Steam, Lutris, Heroic, and native games
 export __NV_PRIME_RENDER_OFFLOAD=1
 export __VK_LAYER_NV_optimus=NVIDIA_only
 export __GLX_VENDOR_LIBRARY_NAME=nvidia
 export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json
 export __GL_MaxFramesAllowed=1
 
-if command -v gamemoderun >/dev/null 2>&1; then
-    exec gamemoderun "$@"
+GAME_MODE_BIN="$(command -v game-mode || echo "$HOME/.local/bin/game-mode")"
+OWN_GAME_MODE=0
+
+cleanup() {
+    if [ "$OWN_GAME_MODE" -eq 1 ] && [ -x "$GAME_MODE_BIN" ]; then
+        "$GAME_MODE_BIN" off --quiet || true
+    fi
+}
+
+if [ -x "$GAME_MODE_BIN" ] && [ "$("$GAME_MODE_BIN" status 2>/dev/null || echo off)" = "off" ]; then
+    "$GAME_MODE_BIN" on --quiet || true
+    OWN_GAME_MODE=1
+    trap cleanup EXIT INT TERM
 fi
-exec "$@"
+
+RUN_CMD=("$@")
+if command -v gamemoderun >/dev/null 2>&1; then
+    RUN_CMD=(gamemoderun "${RUN_CMD[@]}")
+fi
+
+if command -v systemd-inhibit >/dev/null 2>&1; then
+    systemd-inhibit --what=idle --who=Izanagi --why="GameRun" "${RUN_CMD[@]}"
+else
+    "${RUN_CMD[@]}"
+fi

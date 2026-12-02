@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Low-latency Android phone/tablet mirror via scrcpy with AMOLED burn-in protection
+# Turns physical device display OFF while keeping the mirrored session awake & high bitrate.
+
+TARGET=""
+WIRELESS=0
+KEEP_SCREEN=0
+MAX_FPS=120
+BITRATE="24M"
+
+for arg in "$@"; do
+    case "$arg" in
+        --wireless|-w)       WIRELESS=1 ;;
+        --keep-screen-on)    KEEP_SCREEN=1 ;;
+        --60)                MAX_FPS=60 ;;
+        --120)               MAX_FPS=120 ;;
+        --144)               MAX_FPS=144 ;;
+        --help|-h)
+            echo "Usage: $0 [serial|ip:port] [--wireless] [--keep-screen-on] [--60|--120|--144]"
+            exit 0
+            ;;
+        *)                   TARGET="$arg" ;;
+    esac
+done
+
+notify_err() {
+    echo "!! $1: $2" >&2
+    command -v notify-send >/dev/null 2>&1 && notify-send -u critical -a "Phone Mirror" "$1" "$2" || true
+}
+
+if ! command -v scrcpy >/dev/null 2>&1; then
+    notify_err "scrcpy kurulu değil" "Kurmak için: sudo pacman -S scrcpy android-tools"
+    exit 1
+fi
+
+if ! command -v adb >/dev/null 2>&1; then
+    notify_err "adb kurulu değil" "Kurmak için: sudo pacman -S android-tools"
+    exit 1
+fi
+
+adb start-server >/dev/null 2>&1 || true
+
+resolve_device() {
+    if [ -n "$TARGET" ]; then
+        printf '%s' "$TARGET"
+        return 0
+    fi
+
+    # Prefer attached USB or already-connected ADB device
+    local dev
+    dev="$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1; exit}')"
+    if [ -n "$dev" ] && [ "$WIRELESS" -eq 0 ]; then
+        printf '%s' "$dev"
+        return 0
+    fi
+
+    # Check mDNS wireless ADB endpoints paired on Android 11+
+    local mdns_ep
+    mdns_ep="$(adb mdns services 2>/dev/null | awk '/_adb-tls-connect\._tcp/ {print $NF; exit}')"
+    if [ -n "$mdns_ep" ]; then
+        adb connect "$mdns_ep" >/dev/null 2>&1 || true
+        dev="$(adb devices 2>/dev/null | awk 'NR>1 && $2=="device" {print $1; exit}')"
+        if [ -n "$dev" ]; then
+            printf '%s' "$dev"
+            return 0
+        fi
+    fi
+
+    return 1
+}
+
+SERIAL="$(resolve_device || true)"
+if [ -z "$SERIAL" ]; then
+    notify_err "Android Cihaz Bulunamadı" "USB hata ayıklamayı bağlayın veya Android Kablosuz Hata Ayıklama ile eşleştirin"
+    exit 1
+fi
+
+# Switch lower bitrate on TCP/wireless ADB while keeping crisp USB defaults
+if [[ "$SERIAL" == *:* ]]; then
+    BITRATE="16M"
+fi
+
+ARGS=(
+    -s "$SERIAL"
+    --window-title="Android Mirror"
+    --video-bit-rate="$BITRATE"
+    --max-fps="$MAX_FPS"
+    --video-buffer=0
+    --audio-bit-rate=128K
+    --audio-buffer=30
+    --keyboard=uhid
+    --stay-awake
+)
+
+if [ "$KEEP_SCREEN" -eq 0 ]; then
+    # AMOLED burn-in protection: keep physical panel completely off while mirroring and on exit
+    ARGS+=(--turn-screen-off --power-off-on-close)
+fi
+
+command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
+    "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL · Fiziksel AMOLED ekran kapalı" || true
+
+START_TS=$(date +%s)
+set +e
+scrcpy "${ARGS[@]}" --video-codec=h265
+RC=$?
+set -e
+
+ELAPSED=$(( $(date +%s) - START_TS ))
+# Some older tablets lack MediaCodec H.265 encoder; fall back immediately to H.264
+if [ "$RC" -ne 0 ] && [ "$ELAPSED" -le 4 ]; then
+    exec scrcpy "${ARGS[@]}" --video-codec=h264
+fi
+exit "$RC"
