@@ -54,7 +54,12 @@ start_vmon() {
 
     hyprctl keyword monitor "$out,$req_mode,auto-right,1" >/dev/null 2>&1 || true
 
-    setsid -f wayvnc -g -r -o "$out" -f "$fps" 0.0.0.0 "$PORT" >/dev/null 2>&1
+    local self_bin
+    self_bin="$(readlink -f "$0" 2>/dev/null || echo "$0")"
+    setsid -f bash -c '
+        wayvnc -g -r -e -o "$1" -f "$2" 0.0.0.0 "$3" >/dev/null 2>&1 || true
+        "$4" stop --quiet >/dev/null 2>&1 || true
+    ' _ "$out" "$fps" "$PORT" "$self_bin" </dev/null >/dev/null 2>&1
     sleep 0.35
     local vpid
     vpid="$(pgrep -n -x wayvnc || true)"
@@ -81,6 +86,9 @@ start_vmon() {
 
 stop_vmon() {
     local quiet="${1:-}"
+    if [ "$quiet" = "--quiet" ] && [ ! -f "$STATE_FILE" ]; then
+        return 0
+    fi
     local pid="" out="" port="$PORT" serial=""
     if [ -f "$STATE_FILE" ]; then
         IFS=: read -r pid out port serial < "$STATE_FILE" || true

@@ -111,9 +111,22 @@ run_scrcpy() {
     scrcpy "${ARGS[@]}" "$@"
 }
 
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+LOCK_PID_FILE="$RUNTIME_DIR/izanagi-mirror.pid"
+
+if [ -f "$LOCK_PID_FILE" ]; then
+    old_pid="$(cat "$LOCK_PID_FILE" 2>/dev/null || true)"
+    if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
+        pkill -P "$old_pid" 2>/dev/null || true
+        kill "$old_pid" 2>/dev/null || true
+    fi
+    rm -f "$LOCK_PID_FILE"
+fi
+pkill -x scrcpy 2>/dev/null || true
+
 LOCKED=0
 if [ "$KEEP_SCREEN" -eq 0 ]; then
-    if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" 2>/dev/null | grep -q 'true'; then
+    if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" </dev/null 2>/dev/null | grep -q 'true'; then
         LOCKED=1
     fi
 fi
@@ -121,15 +134,13 @@ fi
 if [ "$KEEP_SCREEN" -eq 1 ]; then
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
         "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL" || true
-    run_scrcpy
-    exit $?
+    exec scrcpy "${ARGS[@]}"
 fi
 
 if [ "$LOCKED" -eq 0 ]; then
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
         "Android Yansıtma Başlatıldı" "Cihaz: $SERIAL · Fiziksel AMOLED ekran kapalı (ALT+Shift+O ile aç)" || true
-    run_scrcpy --turn-screen-off --power-off-on-close
-    exit $?
+    exec scrcpy "${ARGS[@]}" --turn-screen-off --power-off-on-close
 fi
 
 # Phone is locked: keep physical display alive during unlock, then seamlessly switch to --turn-screen-off
@@ -138,15 +149,23 @@ SCRCPY_PID=""
 WATCHER_PID=""
 
 cleanup_temp() {
-    [ -n "$WATCHER_PID" ] && kill "$WATCHER_PID" 2>/dev/null || true
-    rm -f "$RELAUNCH_FLAG"
+    if [ -n "$WATCHER_PID" ]; then
+        pkill -P "$WATCHER_PID" 2>/dev/null || true
+        kill "$WATCHER_PID" 2>/dev/null || true
+    fi
+    if [ -n "$SCRCPY_PID" ] && kill -0 "$SCRCPY_PID" 2>/dev/null; then
+        pkill -P "$SCRCPY_PID" 2>/dev/null || true
+        kill "$SCRCPY_PID" 2>/dev/null || true
+    fi
+    rm -f "$RELAUNCH_FLAG" "$LOCK_PID_FILE"
 }
-trap cleanup_temp EXIT INT TERM
+trap cleanup_temp EXIT INT TERM HUP
+echo "$$" > "$LOCK_PID_FILE"
 
 command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
     "Telefon Kilitli" "Kilidi açınca AMOLED koruma otomatik devreye girecek" || true
 
-# Start Phase 1 in background with h265->h264 safety
+# Start Phase 1 in background cleanly
 (
     run_scrcpy
 ) &
@@ -156,7 +175,7 @@ SCRCPY_PID=$!
     for _ in $(seq 1 180); do
         sleep 1
         kill -0 "$SCRCPY_PID" 2>/dev/null || exit 0
-        if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" 2>/dev/null | grep -q 'false'; then
+        if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" </dev/null 2>/dev/null | grep -q 'false'; then
             echo 1 > "$RELAUNCH_FLAG"
             pkill -P "$SCRCPY_PID" -x scrcpy 2>/dev/null || kill "$SCRCPY_PID" 2>/dev/null || true
             exit 0
@@ -169,17 +188,21 @@ set +e
 wait "$SCRCPY_PID"
 RC=$?
 set -e
+SCRCPY_PID=""
 
-[ -n "$WATCHER_PID" ] && kill "$WATCHER_PID" 2>/dev/null || true
-WATCHER_PID=""
+if [ -n "$WATCHER_PID" ]; then
+    pkill -P "$WATCHER_PID" 2>/dev/null || true
+    kill "$WATCHER_PID" 2>/dev/null || true
+    WATCHER_PID=""
+fi
 
 if [ -s "$RELAUNCH_FLAG" ]; then
-    rm -f "$RELAUNCH_FLAG"
+    rm -f "$RELAUNCH_FLAG" "$LOCK_PID_FILE"
+    trap - EXIT INT TERM HUP
     sleep 0.25
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
         "AMOLED Koruma Aktif" "Kilit açıldı · Fiziksel ekran kapatıldı (ALT+Shift+O ile aç)" || true
-    run_scrcpy --turn-screen-off --power-off-on-close
-    exit $?
+    exec scrcpy "${ARGS[@]}" --turn-screen-off --power-off-on-close
 fi
 
 exit "$RC"
