@@ -33,7 +33,8 @@ Izanagi/
 ## Core Stack & External Projects
 
 - **Compositor & Core Daemons:** [Hyprland](https://github.com/hyprwm/Hyprland), [hyprpaper](https://github.com/hyprwm/hyprpaper), [hypridle](https://github.com/hyprwm/hypridle), [hyprsunset](https://github.com/hyprwm/hyprsunset), [Quickshell](https://git.outfoxxed.me/quickshell/quickshell), [Matugen](https://github.com/InioX/matugen)
-- **Apps & Styling:** [Ghostty](https://github.com/ghostty-org/ghostty), [Luciole](https://github.com/noctalia-dev/luciole), [Zen Browser](https://github.com/zen-browser/desktop), [swayimg](https://github.com/artemsen/swayimg), [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), [rustfetch](https://github.com/MehmetCanWT/rustfetch), [0xProto](https://github.com/0xType/0xProto) ([Nerd Fonts](https://github.com/ryanoasis/nerd-fonts))
+- **Terminal & Fetch:** [Ghostty](https://github.com/ghostty-org/ghostty), [rustfetch](https://github.com/MehmetCanWT/rustfetch) (auto-installed by `install.sh` + custom logo/config under `config/rustfetch/`)
+- **Apps & Styling:** [Luciole](https://github.com/noctalia-dev/luciole), [Zen Browser](https://github.com/zen-browser/desktop), [swayimg](https://github.com/artemsen/swayimg), [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), [0xProto](https://github.com/0xType/0xProto) ([Nerd Fonts](https://github.com/ryanoasis/nerd-fonts))
 - **Utilities & Fan Control:** [cliphist](https://github.com/sentriz/cliphist), [KDE Connect](https://kdeconnect.kde.org/), [nbfc-linux](https://github.com/nbfc-linux/nbfc-linux), [scrcpy](https://github.com/Genymobile/scrcpy), [wayvnc](https://github.com/any1/wayvnc)
 
 ## Quickshell Modules

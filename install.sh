@@ -37,6 +37,12 @@ if [ -d "$SCRIPT_DIR/assets/fonts" ]; then
     command -v fc-cache >/dev/null 2>&1 && fc-cache -f || true
 fi
 
+# Install rustfetch (if not already present)
+if ! command -v rustfetch >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/rustfetch" ]; then
+    echo "==> Installing rustfetch..."
+    curl -fsSL https://raw.githubusercontent.com/MehmetCanWT/rustfetch/main/install.sh | NONINTERACTIVE=1 bash || true
+fi
+
 # Install helper scripts
 for script in game-run game-mode phone-mirror phone-rotate virtual-monitor apply-wallpaper; do
     if [ -f "$SCRIPT_DIR/scripts/$script" ]; then
