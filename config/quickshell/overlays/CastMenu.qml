@@ -13,7 +13,26 @@ Scope {
     property bool loading: false
     property bool vmonOn: false
     property bool keepScreenOn: false
+    property string rotationMode: "auto" // "auto" | "0" | "90" | "180" | "270"
     property var devices: []
+
+    function cycleRotation() {
+        const order = ["auto", "0", "90", "180", "270"]
+        const idx = order.indexOf(root.rotationMode)
+        root.rotationMode = order[(idx + 1) % order.length]
+    }
+
+    function rotationLabel() {
+        return root.rotationMode === "auto" ? "Auto" : (root.rotationMode + "°")
+    }
+
+    function rotateAndroidDevice(serial) {
+        Quickshell.execDetached([
+            "bash", "-c",
+            'adb -s "$1" shell "settings put system accelerometer_rotation 0; r=$(settings get system user_rotation 2>/dev/null | tr -d \\r); settings put system user_rotation $((( ${r:-0} + 1 ) % 4))" </dev/null >/dev/null 2>&1 || true',
+            "_", serial
+        ])
+    }
 
     function openMirror(): void {
         root.mode = "mirror"
@@ -58,12 +77,15 @@ Scope {
         if (root.mode === "mirror") {
             const cmd = [Quickshell.env("HOME") + "/.local/bin/phone-mirror", dev.serial]
             if (root.keepScreenOn) cmd.push("--keep-screen-on")
+            if (root.rotationMode !== "auto") cmd.push("--rotate=" + root.rotationMode)
             Quickshell.execDetached(cmd)
         } else {
+            const trMap = { "auto": "0", "0": "0", "90": "1", "180": "2", "270": "3" }
             const cmd = [
                 Quickshell.env("HOME") + "/.local/bin/virtual-monitor",
                 "start",
-                dev.landscapeMode || "1920x1080@60"
+                dev.landscapeMode || "1600x900@60",
+                "--transform=" + (trMap[root.rotationMode] || "0")
             ]
             if (dev.serial && dev.serial.length > 0) cmd.push("--serial=" + dev.serial)
             Quickshell.execDetached(cmd)
@@ -87,46 +109,63 @@ Scope {
             'while IFS= read -r ep; do ' +
             '  [ -n "$ep" ] && timeout 1 adb connect "$ep" >/dev/null 2>&1 || true; ' +
             'done < <(adb mdns services 2>/dev/null | awk "/_adb-tls-connect\\._tcp/ {print \\$NF}"); ' +
+            'tmpdir=$(mktemp -d); trap "rm -rf \\"$tmpdir\\"" EXIT; ' +
+            'idx=0; ' +
+            'while IFS= read -r line; do ' +
+            '  [ -n "$line" ] || continue; ' +
+            '  serial="${line%% *}"; ' +
+            '  state=$(printf "%s" "$line" | awk "{print \\$2}"); ' +
+            '  [ "$state" = "device" ] || continue; ' +
+            '  hint_model=$(printf "%s" "$line" | grep -oE "model:[^ ]+" | cut -d: -f2 | tr _ -); ' +
+            '  idx=$((idx + 1)); outf="$tmpdir/$idx.dev"; ' +
+            '  ( ' +
+            '    raw=$(timeout 4 adb -s "$serial" shell "getprop ro.serialno; echo ---; settings get global device_name; echo ---; getprop ro.product.model; echo ---; getprop ro.build.characteristics; echo ---; wm size" </dev/null 2>/dev/null | tr -d "\\r" || true); ' +
+            '    hwserial=$(printf "%s\\n" "$raw" | awk "NR==1{print}"); ' +
+            '    dname=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==1{print; exit}"); ' +
+            '    model=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==2{print; exit}"); ' +
+            '    chars=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==3{print; exit}"); ' +
+            '    wmsize=$(printf "%s\\n" "$raw" | awk "/Physical size:/{print \\$NF; exit}"); ' +
+            '    [ -n "$model" ] || model="$hint_model"; ' +
+            '    clean=""; ' +
+            '    case "$model" in ' +
+            '      SM-X510*|SM-X516*) clean="Tab S9 FE" ;; ' +
+            '      SM-S731*) clean="S25 FE" ;; ' +
+            '      SM-X610*|SM-X616*) clean="Tab S9 FE+" ;; ' +
+            '      SM-X710*|SM-X716*) clean="Tab S9" ;; ' +
+            '      SM-X810*|SM-X816*) clean="Tab S9+" ;; ' +
+            '      SM-X910*|SM-X916*) clean="Tab S9 Ultra" ;; ' +
+            '    esac; ' +
+            '    if [ -z "$clean" ]; then ' +
+            '      if [ -n "$dname" ] && [ "$dname" != "null" ]; then clean="$dname"; else clean="$model"; fi; ' +
+            '    fi; ' +
+            '    kind="phone"; ' +
+            '    if [[ "$chars" == *tablet* ]] || [[ "$model" == SM-X* ]] || [[ "$model" == SM-T* ]]; then kind="tablet"; fi; ' +
+            '    tr="usb"; ' +
+            '    if [[ "$serial" == *:* || "$serial" == *._adb-tls-connect._tcp* ]]; then tr="wifi"; fi; ' +
+            '    lmode="1600x900@60"; ' +
+            '    if [[ "$wmsize" =~ ^([0-9]+)x([0-9]+)$ ]]; then ' +
+            '      w=${BASH_REMATCH[1]}; h=${BASH_REMATCH[2]}; ' +
+            '      if [ "$h" -gt "$w" ]; then tmp=$w; w=$h; h=$tmp; fi; ' +
+            '      if [ "$w" -gt 1600 ]; then ' +
+            '        h=$(( (h * 1600 / w + 1) / 2 * 2 )); w=1600; ' +
+            '      fi; ' +
+            '      lmode="${w}x${h}@60"; ' +
+            '    elif [ "$kind" = "tablet" ]; then ' +
+            '      lmode="1600x1000@60"; ' +
+            '    fi; ' +
+            '    key="${hwserial:-${model}_$tr}"; ' +
+            '    printf "%s|%s|%s|%s|%s|%s|%s\\n" "$key" "$serial" "$clean" "$model" "$kind" "$tr" "$lmode" > "$outf"; ' +
+            '  ) & ' +
+            'done < <(adb devices -l 2>/dev/null | tail -n +2); ' +
+            'wait; ' +
             'declare -A seen; ' +
-            'while IFS= read -r serial; do ' +
-            '  [ -n "$serial" ] || continue; ' +
-            '  raw=$(timeout 2 adb -s "$serial" shell "getprop ro.serialno; echo ---; settings get global device_name; echo ---; getprop ro.product.model; echo ---; getprop ro.build.characteristics; echo ---; wm size" </dev/null 2>/dev/null | tr -d "\\r" || true); ' +
-            '  [ -n "$raw" ] || continue; ' +
-            '  hwserial=$(printf "%s\\n" "$raw" | awk "NR==1{print}"); ' +
-            '  dname=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==1{print; exit}"); ' +
-            '  model=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==2{print; exit}"); ' +
-            '  chars=$(printf "%s\\n" "$raw" | awk "/^---$/{c++;next} c==3{print; exit}"); ' +
-            '  wmsize=$(printf "%s\\n" "$raw" | awk "/Physical size:/{print \\$NF; exit}"); ' +
-            '  key="${hwserial:-$serial}"; ' +
+            'for f in "$tmpdir"/*.dev; do ' +
+            '  [ -f "$f" ] || continue; ' +
+            '  IFS="|" read -r key serial clean model kind tr lmode < "$f"; ' +
             '  [ -z "${seen[$key]:-}" ] || continue; ' +
             '  seen[$key]=1; ' +
-            '  clean=""; ' +
-            '  case "$model" in ' +
-            '    SM-X510*|SM-X516*) clean="Tab S9 FE" ;; ' +
-            '    SM-S731*) clean="S25 FE" ;; ' +
-            '    SM-X610*|SM-X616*) clean="Tab S9 FE+" ;; ' +
-            '    SM-X710*|SM-X716*) clean="Tab S9" ;; ' +
-            '    SM-X810*|SM-X816*) clean="Tab S9+" ;; ' +
-            '    SM-X910*|SM-X916*) clean="Tab S9 Ultra" ;; ' +
-            '  esac; ' +
-            '  if [ -z "$clean" ]; then ' +
-            '    if [ -n "$dname" ] && [ "$dname" != "null" ]; then clean="$dname"; else clean="$model"; fi; ' +
-            '  fi; ' +
-            '  kind="phone"; ' +
-            '  if [[ "$chars" == *tablet* ]] || [[ "$model" == SM-X* ]] || [[ "$model" == SM-T* ]]; then kind="tablet"; fi; ' +
-            '  tr="usb"; ' +
-            '  if [[ "$serial" == *:* || "$serial" == *._adb-tls-connect._tcp* ]]; then tr="wifi"; fi; ' +
-            '  lmode="1600x900@60"; ' +
-            '  if [[ "$wmsize" =~ ^([0-9]+)x([0-9]+)$ ]]; then ' +
-            '    w=${BASH_REMATCH[1]}; h=${BASH_REMATCH[2]}; ' +
-            '    if [ "$h" -gt "$w" ]; then tmp=$w; w=$h; h=$tmp; fi; ' +
-            '    if [ "$w" -gt 1600 ]; then ' +
-            '      h=$(( (h * 1600 / w + 1) / 2 * 2 )); w=1600; ' +
-            '    fi; ' +
-            '    lmode="${w}x${h}@60"; ' +
-            '  fi; ' +
             '  printf "DEV:%s|%s|%s|%s|%s|%s\\n" "$serial" "$clean" "$model" "$kind" "$tr" "$lmode"; ' +
-            'done < <(adb devices 2>/dev/null | awk "NR>1 && \\$2==\\"device\\" {print \\$1}")'
+            'done'
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -274,10 +313,37 @@ Scope {
                         Layout.fillWidth: true
                         text: root.mode === "mirror"
                             ? (root.keepScreenOn ? "Yansıtma · Telefon ekranı açık" : "Yansıtma · AMOLED ekran kapalı")
-                            : "Kablosuz/USB 2. Monitör (WayVNC)"
+                            : "2. Monitör (WayVNC)"
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                         color: Theme.textDim
+                    }
+
+                    Rectangle {
+                        width: rotTxt.implicitWidth + 14
+                        height: 22
+                        radius: 11
+                        color: rotPillMouse.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
+                        border.width: root.rotationMode !== "auto" ? 1 : 0
+                        border.color: Theme.accent
+                        Behavior on color { ColorAnimation { duration: 110 } }
+
+                        Text {
+                            id: rotTxt
+                            anchors.centerIn: parent
+                            text: "󰑵  " + root.rotationLabel()
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: root.rotationMode !== "auto" ? Theme.accent : "#ffffff"
+                        }
+
+                        MouseArea {
+                            id: rotPillMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: root.cycleRotation()
+                        }
                     }
 
                     TogglePill {
@@ -358,7 +424,15 @@ Scope {
                             Behavior on color { ColorAnimation { duration: 110 } }
                             Behavior on border.color { ColorAnimation { duration: 110 } }
 
+                            MouseArea {
+                                id: devMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: root.launchDevice(modelData)
+                            }
+
                             RowLayout {
+                                z: 2
                                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                                 spacing: 10
 
@@ -399,13 +473,30 @@ Scope {
                                     font.pixelSize: 14
                                     color: Theme.secondary
                                 }
-                            }
 
-                            MouseArea {
-                                id: devMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onClicked: root.launchDevice(modelData)
+                                Rectangle {
+                                    width: 26
+                                    height: 26
+                                    radius: 7
+                                    z: 2
+                                    color: rotDevMouse.containsMouse ? Theme.surfaceContainerHighest : "#22ffffff"
+                                    Behavior on color { ColorAnimation { duration: 110 } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "󰑵"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 13
+                                        color: "#ffffff"
+                                    }
+
+                                    MouseArea {
+                                        id: rotDevMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        onClicked: root.rotateAndroidDevice(modelData.serial)
+                                    }
+                                }
                             }
                         }
                     }
@@ -464,11 +555,20 @@ Scope {
                         Layout.fillWidth: true
                         text: root.mode === "mirror"
                             ? "Bağlı ADB cihazı bulunamadı (USB veya Kablosuz Hata Ayıklama açık olmalı)"
-                            : "ADB cihazı bulunamadı — Genel LAN (1920x1080) ile başlatabilirsin"
+                            : "ADB cihazı bulunamadı — Genel LAN (192.168.1.x:5900) ile başlatabilirsin"
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
                         color: Theme.textDim
                         wrapMode: Text.Wrap
+                    }
+
+                    Text {
+                        visible: root.mode === "mirror"
+                        Layout.fillWidth: true
+                        text: "Kısayol: ALT+R cihazı döndür · ALT+←/→ pencereyi döndür · ALT+Shift+O ekran aç"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                        color: Theme.textDim
                     }
                 }
             }

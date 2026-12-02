@@ -9,6 +9,7 @@ WIRELESS=0
 KEEP_SCREEN=0
 MAX_FPS=120
 BITRATE="24M"
+ROTATE=""
 
 for arg in "$@"; do
     case "$arg" in
@@ -17,8 +18,9 @@ for arg in "$@"; do
         --60)                MAX_FPS=60 ;;
         --120)               MAX_FPS=120 ;;
         --144)               MAX_FPS=144 ;;
+        --rotate=*)          ROTATE="${arg#--rotate=}" ;;
         --help|-h)
-            echo "Usage: $0 [serial|ip:port] [--wireless] [--keep-screen-on] [--60|--120|--144]"
+            echo "Usage: $0 [serial|ip:port] [--wireless] [--keep-screen-on] [--rotate=0|90|180|270] [--60|--120|--144]"
             exit 0
             ;;
         *)                   TARGET="$arg" ;;
@@ -106,6 +108,9 @@ ARGS=(
     --stay-awake
 )
 [ "$MAX_SIZE" -gt 0 ] && ARGS+=(--max-size="$MAX_SIZE")
+if [[ "$ROTATE" =~ ^(0|90|180|270)$ ]]; then
+    ARGS+=(--display-orientation="$ROTATE")
+fi
 
 run_scrcpy() {
     scrcpy "${ARGS[@]}" "$@"

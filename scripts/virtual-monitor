@@ -7,6 +7,7 @@ STATE_FILE="$RUNTIME_DIR/izanagi-vmon"
 PORT=5900
 MODE="1920x1080@60"
 TARGET_SERIAL=""
+TRANSFORM=0
 
 notify_msg() {
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Virtual Monitor" -i video-display "$1" "$2" || true
@@ -52,7 +53,7 @@ start_vmon() {
         exit 1
     fi
 
-    hyprctl keyword monitor "$out,$req_mode,auto-right,1" >/dev/null 2>&1 || true
+    hyprctl keyword monitor "$out,$req_mode,auto-right,1,transform,$TRANSFORM" >/dev/null 2>&1 || true
 
     local self_bin
     self_bin="$(readlink -f "$0" 2>/dev/null || echo "$0")"
@@ -120,9 +121,10 @@ ACTION="${1:-toggle}"
 shift || true
 for arg in "$@"; do
     case "$arg" in
-        --port=*)   PORT="${arg#--port=}" ;;
-        --serial=*) TARGET_SERIAL="${arg#--serial=}" ;;
-        *)          MODE="$arg" ;;
+        --port=*)      PORT="${arg#--port=}" ;;
+        --serial=*)    TARGET_SERIAL="${arg#--serial=}" ;;
+        --transform=*) TRANSFORM="${arg#--transform=}" ;;
+        *)             MODE="$arg" ;;
     esac
 done
 
