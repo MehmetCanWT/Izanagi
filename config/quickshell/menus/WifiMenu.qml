@@ -15,9 +15,17 @@ Scope {
     property string promptSsid: ""
     property string statusMsg: ""
     property double openedAt: 0
+    property bool vpnActive: false
+    property string vpnMode: "system"
+    property bool vpnSetupOk: false
+    property bool vpnBusy: false
+    readonly property string vpnScript: Quickshell.env("HOME") + "/.local/bin/vpn-mode"
     signal changed()
 
-    Component.onCompleted: root.refresh(false)
+    Component.onCompleted: {
+        root.refresh(false)
+        root.refreshVpn()
+    }
 
     function toggleMenu(): void {
         if (!root.open) {
@@ -25,6 +33,7 @@ Scope {
             root.promptSsid = ""
             root.statusMsg = ""
             root.refresh(false)
+            root.refreshVpn()
             root.open = true
         } else {
             root.open = false
@@ -79,6 +88,51 @@ Scope {
         actionProc.running = true
     }
 
+    function parseVpnOutput(text) {
+        const lines = text.split("\n")
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim()
+            if (line.startsWith("ACTIVE:")) {
+                root.vpnActive = line.slice(7).trim() === "on"
+            } else if (line.startsWith("MODE:")) {
+                const m = line.slice(5).trim()
+                if (m === "system" || m === "discord") root.vpnMode = m
+            } else if (line.startsWith("SETUP:")) {
+                root.vpnSetupOk = line.slice(6).trim() === "1"
+            }
+        }
+    }
+
+    function refreshVpn() {
+        if (!vpnStatusProc.running) {
+            vpnStatusProc.command = [root.vpnScript, "status"]
+            vpnStatusProc.running = true
+        }
+    }
+
+    function toggleVpn() {
+        if (!root.open || root.vpnBusy || (Date.now() - root.openedAt) < 200) return
+        root.vpnBusy = true
+        root.statusMsg = root.vpnActive
+            ? "Disconnecting VPN..."
+            : ("Connecting VPN (" + (root.vpnMode === "discord" ? "Discord" : "System") + ")...")
+        vpnActionProc.command = root.vpnActive
+            ? [root.vpnScript, "off"]
+            : [root.vpnScript, "on", root.vpnMode]
+        vpnActionProc.running = true
+    }
+
+    function selectVpnMode(mode) {
+        if (!root.open || root.vpnBusy || (Date.now() - root.openedAt) < 200) return
+        if (root.vpnMode === mode) return
+        root.vpnBusy = true
+        if (root.vpnActive) {
+            root.statusMsg = "Switching VPN to " + (mode === "discord" ? "Discord" : "System") + "..."
+        }
+        vpnActionProc.command = [root.vpnScript, "set-mode", mode]
+        vpnActionProc.running = true
+    }
+
     Process {
         id: scanProc
         stdout: StdioCollector {
@@ -124,11 +178,37 @@ Scope {
         }
     }
 
+    Process {
+        id: vpnStatusProc
+        stdout: StdioCollector {
+            onStreamFinished: root.parseVpnOutput(this.text)
+        }
+    }
+
+    Process {
+        id: vpnActionProc
+        stdout: StdioCollector {
+            onStreamFinished: root.parseVpnOutput(this.text)
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const err = this.text.trim()
+                if (err.length > 0) root.statusMsg = err.split("\n")[0]
+            }
+        }
+        onExited: (exitCode) => {
+            root.vpnBusy = false
+            if (exitCode === 0) root.statusMsg = ""
+            root.refreshVpn()
+            root.changed()
+        }
+    }
+
     PopupWindow {
         open: root.open
         anchorX: root.anchorX
         panelWidth: 340
-        maxPanelHeight: 440
+        maxPanelHeight: 540
         spacing: 10
         onCloseRequested: {
             if (root.promptSsid !== "") root.promptSsid = ""
@@ -228,7 +308,7 @@ Scope {
 
         ListView {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(310, Math.max(48, root.networks.length * 42))
+            Layout.preferredHeight: Math.min(250, Math.max(48, root.networks.length * 42))
             clip: true
             spacing: 4
             model: root.networks
@@ -287,6 +367,102 @@ Scope {
                         else if (modelData.secured) root.promptSsid = modelData.ssid
                         else root.connectNetwork(modelData.ssid, "")
                     }
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Theme.outlineVariant
+            opacity: 0.45
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Text {
+                text: "󰖂  VPN · US"
+                font.family: Theme.fontFamily
+                font.pixelSize: 13
+                font.bold: true
+                color: root.vpnActive ? Theme.accent : "#ffffff"
+                Layout.fillWidth: true
+            }
+
+            Text {
+                text: root.vpnBusy
+                    ? "Switching..."
+                    : (root.vpnActive ? (root.vpnMode === "discord" ? "Discord" : "System") : "Off")
+                font.family: Theme.fontFamily
+                font.pixelSize: 11
+                color: root.vpnActive ? Theme.accent : Theme.textDim
+            }
+
+            TogglePill {
+                pillWidth: 44
+                active: root.vpnActive
+                enabled: !root.vpnBusy
+                onToggled: root.toggleVpn()
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 30
+                radius: 8
+                color: root.vpnMode === "system"
+                    ? (root.vpnActive ? Theme.primaryContainer : Theme.surfaceContainerHighest)
+                    : Theme.surfaceContainer
+                border.width: root.vpnMode === "system" ? 1 : 0
+                border.color: Theme.accent
+                opacity: root.vpnBusy ? 0.55 : 1.0
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰍹  System"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    font.bold: root.vpnMode === "system"
+                    color: root.vpnMode === "system" ? "#ffffff" : Theme.textDim
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.vpnBusy
+                    onClicked: root.selectVpnMode("system")
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 30
+                radius: 8
+                color: root.vpnMode === "discord"
+                    ? (root.vpnActive ? Theme.primaryContainer : Theme.surfaceContainerHighest)
+                    : Theme.surfaceContainer
+                border.width: root.vpnMode === "discord" ? 1 : 0
+                border.color: Theme.accent
+                opacity: root.vpnBusy ? 0.55 : 1.0
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰙯  Discord"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    font.bold: root.vpnMode === "discord"
+                    color: root.vpnMode === "discord" ? "#ffffff" : Theme.textDim
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.vpnBusy
+                    onClicked: root.selectVpnMode("discord")
                 }
             }
         }

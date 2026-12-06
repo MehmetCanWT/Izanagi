@@ -1,0 +1,300 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Controller for ProtonVPN US connection in System or Discord-only mode.
+
+SYS_CONN="us-free-83.protonvpn.tcp"
+DISCORD_CONN="us-free-83-discord"
+DISPATCHER_DST="/etc/NetworkManager/dispatcher.d/90-izanagi-vpn"
+DISPATCHER_SRC="$HOME/.local/share/izanagi/izanagi-vpn-dispatcher"
+REPO_DISPATCHER="/home/mehmetcan/Code/Izanagi/scripts/izanagi-vpn-dispatcher"
+
+STATE_DIR="$HOME/.local/state/izanagi"
+MODE_FILE="$STATE_DIR/vpn-mode"
+RESOLV_FILE="$STATE_DIR/discord-resolv.conf"
+
+mkdir -p "$STATE_DIR"
+
+ensure_resolv_file() {
+    if [ ! -f "$RESOLV_FILE" ]; then
+        printf 'nameserver 1.1.1.1\nnameserver 9.9.9.9\n' > "$RESOLV_FILE"
+    fi
+}
+
+get_dispatcher_src() {
+    if [ -f "$REPO_DISPATCHER" ]; then
+        printf '%s\n' "$REPO_DISPATCHER"
+    elif [ -f "$DISPATCHER_SRC" ]; then
+        printf '%s\n' "$DISPATCHER_SRC"
+    else
+        return 1
+    fi
+}
+
+is_conn_active() {
+    nmcli -t -f NAME connection show --active 2>/dev/null | grep -Fxq "$1"
+}
+
+get_active_mode() {
+    if is_conn_active "$DISCORD_CONN"; then
+        printf 'discord\n'
+    elif is_conn_active "$SYS_CONN"; then
+        printf 'system\n'
+    else
+        printf 'none\n'
+    fi
+}
+
+get_saved_mode() {
+    local m
+    m="$(cat "$MODE_FILE" 2>/dev/null || true)"
+    if [ "$m" = "discord" ] || [ "$m" = "system" ]; then
+        printf '%s\n' "$m"
+    else
+        printf 'system\n'
+    fi
+}
+
+DISCORD_CLIENTS=(
+    equibop
+    equicord
+    vesktop
+    discord
+    discord-canary
+    discord-ptb
+    legcord
+    webcord
+    armcord
+    dorion
+)
+
+find_running_discord_bin() {
+    local name path
+    for name in "${DISCORD_CLIENTS[@]}"; do
+        if pgrep -x "$name" >/dev/null 2>&1; then
+            if path="$(command -v "$name" 2>/dev/null)"; then
+                printf '%s\n' "$path"
+                return 0
+            elif [ -x "/opt/$name/$name" ]; then
+                printf '/opt/%s/%s\n' "$name" "$name"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
+find_discord_bin() {
+    local path name
+    if path="$(find_running_discord_bin)"; then
+        printf '%s\n' "$path"
+        return 0
+    fi
+    for name in "${DISCORD_CLIENTS[@]}"; do
+        if path="$(command -v "$name" 2>/dev/null)"; then
+            printf '%s\n' "$path"
+            return 0
+        elif [ -x "/opt/$name/$name" ]; then
+            printf '/opt/%s/%s\n' "$name" "$name"
+            return 0
+        fi
+    done
+    return 1
+}
+
+any_discord_running() {
+    local name
+    for name in "${DISCORD_CLIENTS[@]}"; do
+        if pgrep -x "$name" >/dev/null 2>&1; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+stop_discord_clients() {
+    local name
+    systemctl --user stop izanagi-discord-vpn.service 2>/dev/null || true
+    systemctl --user stop izanagi-discord-normal.service 2>/dev/null || true
+    systemctl --user reset-failed izanagi-discord-vpn.service izanagi-discord-normal.service 2>/dev/null || true
+    for name in "${DISCORD_CLIENTS[@]}"; do
+        pkill -x "$name" 2>/dev/null || true
+    done
+
+    for _ in $(seq 1 20); do
+        if ! any_discord_running; then
+            break
+        fi
+        sleep 0.1
+    done
+}
+
+launch_discord_vpn() {
+    local bin
+    bin="$(find_discord_bin)" || return 0
+    ensure_resolv_file
+    systemctl --user start discordvpn.slice 2>/dev/null || true
+
+    local was_running=0
+    if any_discord_running; then
+        was_running=1
+    fi
+    if systemctl --user is-active -q izanagi-discord-vpn.service; then
+        return 0
+    fi
+
+    stop_discord_clients
+    systemd-run --user --unit=izanagi-discord-vpn --slice=discordvpn.slice \
+        --property=Restart=no \
+        bwrap --dev-bind / / --ro-bind "$RESOLV_FILE" /etc/resolv.conf "$bin" >/dev/null 2>&1
+
+    if [ "$was_running" -eq 1 ]; then
+        command -v notify-send >/dev/null 2>&1 && notify-send -a "VPN" "Discord VPN Aktif" "$(basename "$bin") ABD VPN tüneliyle yeniden başlatıldı" || true
+    else
+        command -v notify-send >/dev/null 2>&1 && notify-send -a "VPN" "Discord VPN Aktif" "$(basename "$bin") ABD VPN tüneliyle açıldı" || true
+    fi
+}
+
+restore_discord_normal() {
+    local bin
+    bin="$(find_discord_bin)" || return 0
+    if systemctl --user is-active -q izanagi-discord-vpn.service; then
+        stop_discord_clients
+        systemd-run --user --unit=izanagi-discord-normal \
+            --property=Restart=no \
+            "$bin" >/dev/null 2>&1
+    fi
+}
+
+ensure_dispatcher_installed() {
+    if [ -x "$DISPATCHER_DST" ]; then
+        return 0
+    fi
+    local src
+    src="$(get_dispatcher_src)" || {
+        echo "Dispatcher script not found" >&2
+        return 1
+    }
+    if command -v pkexec >/dev/null 2>&1; then
+        pkexec install -Dm755 "$src" "$DISPATCHER_DST"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo install -Dm755 "$src" "$DISPATCHER_DST"
+    else
+        echo "Need root privileges to install $DISPATCHER_DST" >&2
+        return 1
+    fi
+}
+
+activate_system() {
+    restore_discord_normal
+    nmcli connection down "$DISCORD_CONN" >/dev/null 2>&1 || true
+    if ! is_conn_active "$SYS_CONN"; then
+        nmcli connection up "$SYS_CONN" >/dev/null
+    fi
+    printf 'system\n' > "$MODE_FILE"
+}
+
+activate_discord() {
+    ensure_dispatcher_installed
+    systemctl --user start discordvpn.slice 2>/dev/null || true
+    nmcli connection down "$SYS_CONN" >/dev/null 2>&1 || true
+    if ! is_conn_active "$DISCORD_CONN"; then
+        nmcli connection up "$DISCORD_CONN" >/dev/null
+    fi
+    printf 'discord\n' > "$MODE_FILE"
+    launch_discord_vpn
+}
+
+deactivate_all() {
+    nmcli connection down "$SYS_CONN" >/dev/null 2>&1 || true
+    nmcli connection down "$DISCORD_CONN" >/dev/null 2>&1 || true
+    restore_discord_normal
+}
+
+print_status() {
+    local active_mode saved_mode active setup_ok
+    active_mode="$(get_active_mode)"
+    saved_mode="$(get_saved_mode)"
+    if [ "$active_mode" = "none" ]; then
+        active="off"
+    else
+        active="on"
+        saved_mode="$active_mode"
+    fi
+    setup_ok=0
+    [ -x "$DISPATCHER_DST" ] && setup_ok=1
+    printf 'ACTIVE:%s\nMODE:%s\nSETUP:%s\n' "$active" "$saved_mode" "$setup_ok"
+}
+
+ACTION="${1:-status}"
+case "$ACTION" in
+    status)
+        print_status
+        ;;
+    on)
+        TARGET="${2:-$(get_saved_mode)}"
+        if [ "$TARGET" = "discord" ]; then
+            activate_discord
+        else
+            activate_system
+        fi
+        print_status
+        ;;
+    off)
+        deactivate_all
+        print_status
+        ;;
+    toggle)
+        if [ "$(get_active_mode)" != "none" ]; then
+            deactivate_all
+        else
+            if [ "$(get_saved_mode)" = "discord" ]; then
+                activate_discord
+            else
+                activate_system
+            fi
+        fi
+        print_status
+        ;;
+    set-mode)
+        TARGET="${2:-system}"
+        if [ "$TARGET" != "system" ] && [ "$TARGET" != "discord" ]; then
+            echo "Invalid mode: $TARGET" >&2
+            exit 1
+        fi
+        printf '%s\n' "$TARGET" > "$MODE_FILE"
+        CUR="$(get_active_mode)"
+        if [ "$CUR" != "none" ] && [ "$CUR" != "$TARGET" ]; then
+            if [ "$TARGET" = "discord" ]; then
+                activate_discord
+            else
+                activate_system
+            fi
+        fi
+        print_status
+        ;;
+    launch-discord)
+        if [ "$(get_active_mode)" = "discord" ]; then
+            launch_discord_vpn
+        else
+            bin="$(find_discord_bin)"
+            exec "$bin"
+        fi
+        ;;
+    run)
+        shift
+        [ $# -gt 0 ] || { echo "Usage: $0 run <command...>" >&2; exit 1; }
+        if [ "$(get_active_mode)" = "discord" ]; then
+            ensure_resolv_file
+            systemctl --user start discordvpn.slice 2>/dev/null || true
+            exec systemd-run --user --scope --slice=discordvpn.slice \
+                bwrap --dev-bind / / --ro-bind "$RESOLV_FILE" /etc/resolv.conf "$@"
+        else
+            exec "$@"
+        fi
+        ;;
+    *)
+        echo "Usage: $0 {status|on [system|discord]|off|toggle|set-mode <system|discord>|launch-discord|run <cmd...>}" >&2
+        exit 1
+        ;;
+esac

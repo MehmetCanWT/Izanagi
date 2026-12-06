@@ -19,6 +19,7 @@ PanelWindow {
 
     property bool wifiRadio: true
     property bool wifiOn: false
+    property string vpnMode: ""
     property bool btOn: false
     property int volPct: 0
     property bool volMuted: false
@@ -209,7 +210,8 @@ PanelWindow {
             "bt=$(timeout 1 bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}'); " +
             "bat_cap=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1); " +
             "bat_st=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1); " +
-            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n' \"$radio\" \"$conn\" \"$bt\" \"$bat_cap\" \"$bat_st\""
+            "vpn=$(nmcli -t -f NAME connection show --active 2>/dev/null | awk '$0==\"us-free-83-discord\"{print \"discord\"; exit} $0==\"us-free-83.protonvpn.tcp\"{print \"system\"; exit}'); " +
+            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n' \"$radio\" \"$conn\" \"$bt\" \"$bat_cap\" \"$bat_st\" \"$vpn\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -222,6 +224,7 @@ PanelWindow {
                 const bc = parseInt((lines[3] || "").trim(), 10)
                 bar.batPct = isNaN(bc) ? -1 : bc
                 bar.batCharging = (lines[4] || "").trim() === "Charging"
+                bar.vpnMode = (lines[5] || "").trim()
                 Qt.callLater(bar.syncAllAnchors)
             }
         }
@@ -324,8 +327,10 @@ PanelWindow {
             BarPill {
                 id: wifiPill
                 horizontalPadding: 16
-                text: !bar.wifiRadio ? "󰤭  Off" : (bar.wifiOn ? "󰤨  Wi-Fi" : "󰤩  Wi-Fi")
-                textColor: (bar.wifiRadio && bar.wifiOn) ? "#ffffff" : Theme.textDim
+                highlighted: bar.vpnMode.length > 0
+                text: (!bar.wifiRadio ? "󰤭  Off" : (bar.wifiOn ? "󰤨  Wi-Fi" : "󰤩  Wi-Fi"))
+                    + (bar.vpnMode === "system" ? " 󰖂" : (bar.vpnMode === "discord" ? " 󰙯" : ""))
+                textColor: bar.vpnMode.length > 0 ? Theme.accent : ((bar.wifiRadio && bar.wifiOn) ? "#ffffff" : Theme.textDim)
                 onClicked: bar.togglePopup("wifi")
             }
 
