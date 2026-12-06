@@ -1,11 +1,30 @@
 //@ pragma UseQApplication
 import Quickshell
+import Quickshell.Io
 import "bar"
 import "menus"
 import "overlays"
 import "widgets"
 
 ShellRoot {
+    IpcHandler {
+        target: "shell"
+        function closeAny(): bool {
+            const overlays = [launcher, wallpaperPicker, clipboardMenu, keybindsMenu, windowSwitcher, castMenu]
+            for (let i = 0; i < overlays.length; i++) {
+                if (overlays[i] && overlays[i].open) {
+                    overlays[i].open = false
+                    return true
+                }
+            }
+            const menus = [powerMenu, wifiMenu, btMenu, audioMenu, brightMenu, calMenu, batMenu, notif]
+            for (let i = 0; i < menus.length; i++) {
+                if (menus[i] && menus[i].closeMenu()) return true
+            }
+            return false
+        }
+    }
+
     Bar {
         id: bar
         dndOn: notif.dnd
@@ -22,9 +41,9 @@ ShellRoot {
             power: powerMenu
         })
     }
-    WallpaperPicker {}
+    WallpaperPicker { id: wallpaperPicker }
     Notifications { id: notif }
-    Launcher {}
+    Launcher { id: launcher }
     WifiMenu { id: wifiMenu; onChanged: bar.refreshStats() }
     BluetoothMenu { id: btMenu; onChanged: bar.refreshStats() }
     AudioMenu { id: audioMenu; onChanged: bar.scheduleFastRefresh() }
@@ -32,8 +51,8 @@ ShellRoot {
     Osd {}
     CalendarMediaMenu { id: calMenu }
     BatteryMenu { id: batMenu; onChanged: bar.refreshStats() }
-    ClipboardMenu {}
-    KeybindsMenu {}
+    ClipboardMenu { id: clipboardMenu }
+    KeybindsMenu { id: keybindsMenu }
     DesktopClock {}
     DesktopMusic {}
     DesktopSysMon {}
@@ -43,6 +62,6 @@ ShellRoot {
     }
     CastMenu { id: castMenu }
     PowerMenu { id: powerMenu }
-    WindowSwitcher {}
+    WindowSwitcher { id: windowSwitcher }
     LockScreen {}
 }
