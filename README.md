@@ -71,7 +71,7 @@ cd ~/Code/Izanagi && ./install.sh
 - `SUPER + L` — Lock Screen (`WlSessionLock` + PAM)
 - `SUPER + Q` — Close Open Shell Overlay or Active Window
 - `SUPER + C` — Toggle Floating
-- `SUPER + F` — Toggle Fullscreen
+- `SUPER + F` / `SUPER + SHIFT + F` — Toggle Borderless Fullscreen (keeps app UI) / True Client Fullscreen
 - `SUPER + D` — Show/Hide Desktop Windows
 - `SUPER + G` — Toggle Smart Game Mode (no blur/anim + Performance)
 - `SUPER + SHIFT + M` — Open 2nd Monitor Device Picker (`HEADLESS` + [wayvnc](https://github.com/any1/wayvnc))
