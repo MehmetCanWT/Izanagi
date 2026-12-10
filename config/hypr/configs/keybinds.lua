@@ -28,7 +28,15 @@ end
 -- Window Management
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("~/.config/hypr/scripts/smart-close.sh"))
 hl.bind(mainMod .. " + C", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen_state({ internal = 2, client = 0, action = "toggle" }))
+hl.bind(mainMod .. " + F", function()
+    local w = hl.get_active_window()
+    local cls = w and w.class and w.class:lower() or ""
+    if cls:find("zen", 1, true) or cls:find("helium", 1, true) or cls:find("firefox", 1, true) or cls:find("chromium", 1, true) then
+        hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 2, client = 0, action = "toggle" }))
+    else
+        hl.dispatch(hl.dsp.window.fullscreen(0))
+    end
+end)
 hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen(0))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
