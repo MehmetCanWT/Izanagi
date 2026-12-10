@@ -4,7 +4,7 @@ local d           = rawget(_G, "WT_DEFAULTS") or {}
 local mainMod     = d.mod or "SUPER"
 local terminal    = d.terminal or "ghostty"
 local fileManager = d.file_manager or "luciole"
-local browser     = d.browser or "zen-browser"
+local browser     = d.browser or "helium-browser"
 local launcher    = d.launcher or "qs ipc call launcher toggle"
 
 -- Applications & Session Lock

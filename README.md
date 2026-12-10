@@ -34,7 +34,7 @@ Izanagi/
 
 - **Compositor & Core Daemons:** [Hyprland](https://github.com/hyprwm/Hyprland), [hyprpaper](https://github.com/hyprwm/hyprpaper), [hypridle](https://github.com/hyprwm/hypridle), [hyprsunset](https://github.com/hyprwm/hyprsunset), [Quickshell](https://git.outfoxxed.me/quickshell/quickshell), [Matugen](https://github.com/InioX/matugen)
 - **Terminal & Fetch:** [Ghostty](https://github.com/ghostty-org/ghostty), [rustfetch](https://github.com/MehmetCanWT/rustfetch) (auto-installed by `install.sh` + custom logo/config under `config/rustfetch/`)
-- **Apps & Styling:** [Luciole](https://github.com/noctalia-dev/luciole), [Zen Browser](https://github.com/zen-browser/desktop), [swayimg](https://github.com/artemsen/swayimg), [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), [0xProto](https://github.com/0xType/0xProto) ([Nerd Fonts](https://github.com/ryanoasis/nerd-fonts))
+- **Apps & Styling:** [Luciole](https://github.com/noctalia-dev/luciole), [Helium Browser](https://github.com/imputnet/helium-linux), [swayimg](https://github.com/artemsen/swayimg), [adw-gtk3](https://github.com/lassekongo83/adw-gtk3), [0xProto](https://github.com/0xType/0xProto) ([Nerd Fonts](https://github.com/ryanoasis/nerd-fonts))
 - **Utilities & Fan Control:** [cliphist](https://github.com/sentriz/cliphist), [KDE Connect](https://kdeconnect.kde.org/), [nbfc-linux](https://github.com/nbfc-linux/nbfc-linux), [scrcpy](https://github.com/Genymobile/scrcpy), [wayvnc](https://github.com/any1/wayvnc)
 
 ## Quickshell Modules
@@ -67,7 +67,7 @@ cd ~/Code/Izanagi && ./install.sh
 - `SUPER + Tab` / `SUPER + SHIFT + Tab` — [Hyprspace](https://github.com/KZDKM/Hyprspace) Workspace Overview
 - `SUPER + Return` — [Ghostty](https://github.com/ghostty-org/ghostty) Terminal
 - `SUPER + E` — [Luciole](https://github.com/noctalia-dev/luciole) File Manager
-- `SUPER + B` — [Zen Browser](https://github.com/zen-browser/desktop)
+- `SUPER + B` — [Helium Browser](https://github.com/imputnet/helium-linux)
 - `SUPER + L` — Lock Screen (`WlSessionLock` + PAM)
 - `SUPER + Q` — Close Open Shell Overlay or Active Window
 - `SUPER + C` — Toggle Floating

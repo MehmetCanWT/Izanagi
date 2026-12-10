@@ -9,7 +9,7 @@ WT_DEFAULTS = {
     mod          = "SUPER",
     terminal     = "ghostty",
     file_manager = "luciole",
-    browser      = "zen-browser",
+    browser      = "helium-browser",
     launcher     = "qs ipc call launcher toggle",
 }
 

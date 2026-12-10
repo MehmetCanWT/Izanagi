@@ -83,6 +83,11 @@ if command -v xdg-mime >/dev/null 2>&1 && [ -f /usr/share/applications/swayimg.d
     xdg-mime default swayimg.desktop image/png image/jpeg image/webp image/gif image/bmp image/tiff image/avif image/jxl || true
 fi
 
+if command -v xdg-mime >/dev/null 2>&1 && [ -f /usr/share/applications/helium.desktop ]; then
+    BROWSER= xdg-settings set default-web-browser helium.desktop || true
+    xdg-mime default helium.desktop x-scheme-handler/http x-scheme-handler/https text/html || true
+fi
+
 # Install NBFC fan control profile if nbfc-linux is installed
 if [ -d "$SCRIPT_DIR/config/nbfc" ] && command -v nbfc >/dev/null 2>&1; then
     echo "==> Installing NBFC config to /etc/nbfc..."

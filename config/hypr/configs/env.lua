@@ -2,7 +2,7 @@
 
 local d = rawget(_G, "WT_DEFAULTS") or {}
 
-hl.env("BROWSER", d.browser or "zen-browser")
+hl.env("BROWSER", d.browser or "helium-browser")
 
 hl.env("XCURSOR_THEME", "capitaine-cursors")
 hl.env("HYPRCURSOR_THEME", "capitaine-cursors")

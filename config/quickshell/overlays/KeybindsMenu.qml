@@ -73,7 +73,7 @@ Scope {
             if (rawAct === "launcher") rawAct = "Open App Launcher"
             else if (rawAct === "terminal") rawAct = "Open Ghostty Terminal"
             else if (rawAct === "fileManager") rawAct = "Open Luciole File Manager"
-            else if (rawAct === "browser") rawAct = "Open Zen Browser"
+            else if (rawAct === "browser") rawAct = "Open Helium Browser"
             else if (rawAct === "wallpaper") rawAct = "Open Wallpaper Picker"
             else if (rawAct.includes("clipboard toggle")) rawAct = "Open Clipboard History"
             else if (rawAct.includes("keybinds toggle")) rawAct = "Show Keybinds Menu"
