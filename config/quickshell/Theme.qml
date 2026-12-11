@@ -61,6 +61,12 @@ QtObject {
 
     // Semantic aliases used across Bar & WallpaperPicker
     readonly property color bg: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, 0.88)
+    readonly property color panelBackground: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, 0.97)
+    readonly property color panelHover: Qt.rgba(primary.r, primary.g, primary.b, 0.18)
+    readonly property color panelAccent: c("panel_accent", "#f0b782")
+    readonly property color panelBorder: Qt.rgba(panelAccent.r, panelAccent.g, panelAccent.b, 0.32)
+    readonly property color sliderTrack: Qt.rgba(onSurface.r, onSurface.g, onSurface.b, 0.16)
+    readonly property color sliderThumb: c("slider_thumb", "#fff7ed")
     readonly property color surfaceAlt: surfaceContainerHigh
     readonly property color text: onSurface
     readonly property color textDim: onSurfaceVariant

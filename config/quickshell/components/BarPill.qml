@@ -13,11 +13,11 @@ Rectangle {
     signal wheeled(var wheel)
 
     Layout.preferredWidth: label.implicitWidth + horizontalPadding
-    Layout.preferredHeight: 22
-    radius: 6
-    color: pillMouse.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceAlt
+    Layout.preferredHeight: 24
+    radius: 8
+    color: pillMouse.containsMouse ? Theme.panelHover : Theme.surfaceAlt
     border.width: highlighted ? 1 : 0
-    border.color: Theme.accent
+    border.color: Theme.panelAccent
     clip: true
 
     Behavior on color { ColorAnimation { duration: 110 } }
@@ -28,6 +28,7 @@ Rectangle {
         text: pill.text
         font.family: Theme.fontFamily
         font.pixelSize: 12
+        font.weight: Font.Medium
         color: pill.textColor
 
         Behavior on color { ColorAnimation { duration: 110 } }

@@ -20,9 +20,9 @@ Item {
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 8
+        height: 7
         radius: 4
-        color: Theme.surfaceContainerHigh
+        color: Theme.sliderTrack
 
         Rectangle {
             width: parent.width * slider.ratio
@@ -41,10 +41,10 @@ Item {
     Rectangle {
         x: Math.max(0, Math.min(parent.width - width, parent.width * slider.ratio - width / 2))
         anchors.verticalCenter: parent.verticalCenter
-        width: 16
-        height: 16
+        width: 18
+        height: 18
         radius: 8
-        color: "#ffffff"
+        color: Theme.sliderThumb
         scale: (slider.dragging || dragArea.containsMouse) ? 1.15 : 1.0
 
         Behavior on x {

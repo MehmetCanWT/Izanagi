@@ -26,7 +26,7 @@ if hl.plugin.overview ~= nil then
 end
 
 -- Window Management
-hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("~/.config/hypr/scripts/smart-close.sh"))
+hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + C", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + F", function()
     local w = hl.get_active_window()
@@ -71,8 +71,7 @@ hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:mag
 -- Show Desktop Toggle
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/hypr/scripts/show-desktop.sh"))
 
--- Smart Game Mode, Phone Mirror (AMOLED Screen-Off), & Virtual Monitor
-hl.bind(mainMod .. " + G",         hl.dsp.exec_cmd("~/.local/bin/game-mode toggle"))
+-- Phone Mirror (AMOLED Screen-Off) & Virtual Monitor
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("qs ipc call cast openSecondScreen"))
 hl.bind("ALT + R", function()
     local w = hl.get_active_window()

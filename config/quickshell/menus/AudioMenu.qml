@@ -148,8 +148,8 @@ Scope {
     PopupWindow {
         open: root.open
         anchorX: root.anchorX
-        panelWidth: 340
-        spacing: 12
+        panelWidth: 356
+        spacing: 10
         onCloseRequested: root.open = false
 
         RowLayout {
@@ -163,6 +163,7 @@ Scope {
                 font.bold: true
                 color: "#ffffff"
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
             }
 
             TogglePill {
@@ -194,6 +195,7 @@ Scope {
                 font.bold: true
                 color: "#ffffff"
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
             }
 
             TogglePill {
@@ -217,7 +219,14 @@ Scope {
         ColumnLayout {
             visible: root.sinks.length > 0
             Layout.fillWidth: true
-            spacing: 4
+            spacing: 6
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Theme.outlineVariant
+                opacity: 0.55
+            }
 
             Text {
                 text: "Output Devices"
@@ -231,7 +240,7 @@ Scope {
                 delegate: Rectangle {
                     required property var modelData
                     Layout.fillWidth: true
-                    height: 32
+                    height: 34
                     radius: 8
                     color: modelData.active ? Theme.primaryContainer : Theme.surfaceContainer
                     border.width: modelData.active ? 1 : 0

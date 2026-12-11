@@ -8,6 +8,7 @@ PORT=5900
 MODE="1920x1080@60"
 TARGET_SERIAL=""
 TRANSFORM=0
+LISTEN_ADDR="127.0.0.1"
 
 notify_msg() {
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Virtual Monitor" -i video-display "$1" "$2" || true
@@ -39,7 +40,7 @@ start_vmon() {
         stop_vmon --quiet
     fi
 
-    local req_mode fps out lan_ip usb_hint=""
+    local req_mode fps out usb_hint=""
     req_mode="$(parse_mode "$MODE")"
     fps="${req_mode##*@}"
     [[ "$fps" =~ ^[0-9]+$ ]] || fps=60
@@ -58,9 +59,9 @@ start_vmon() {
     local self_bin
     self_bin="$(readlink -f "$0" 2>/dev/null || echo "$0")"
     setsid -f bash -c '
-        wayvnc -g -r -e -o "$1" -f "$2" 0.0.0.0 "$3" >/dev/null 2>&1 || true
+        wayvnc -g -r -e -o "$1" -f "$2" "$5" "$3" >/dev/null 2>&1 || true
         "$4" stop --quiet >/dev/null 2>&1 || true
-    ' _ "$out" "$fps" "$PORT" "$self_bin" </dev/null >/dev/null 2>&1
+    ' _ "$out" "$fps" "$PORT" "$self_bin" "$LISTEN_ADDR" </dev/null >/dev/null 2>&1
     sleep 0.35
     local vpid
     vpid="$(pgrep -n -x wayvnc || true)"
@@ -81,8 +82,7 @@ start_vmon() {
         fi
     fi
 
-    lan_ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1); exit}')"
-    notify_msg "Sanal Monitör Açık ($out)" "Çözünürlük: $req_mode · Ağ: ${lan_ip:-localhost}:$PORT$usb_hint"
+    notify_msg "Sanal Monitör Açık ($out)" "Çözünürlük: $req_mode · Dinleme: $LISTEN_ADDR:$PORT$usb_hint"
 }
 
 stop_vmon() {
@@ -124,6 +124,7 @@ for arg in "$@"; do
         --port=*)      PORT="${arg#--port=}" ;;
         --serial=*)    TARGET_SERIAL="${arg#--serial=}" ;;
         --transform=*) TRANSFORM="${arg#--transform=}" ;;
+        --listen=*)    LISTEN_ADDR="${arg#--listen=}" ;;
         *)             MODE="$arg" ;;
     esac
 done
@@ -134,7 +135,7 @@ case "$ACTION" in
     status) is_running && echo "on" || echo "off" ;;
     toggle) is_running && stop_vmon || start_vmon ;;
     *)
-        echo "Usage: $0 {start|stop|toggle|status} [WxH@FPS|tablet|phone|fhd] [--port=5900]" >&2
+        echo "Usage: $0 {start|stop|toggle|status} [WxH@FPS|tablet|phone|fhd] [--port=5900] [--listen=127.0.0.1]" >&2
         exit 1
         ;;
 esac
