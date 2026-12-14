@@ -160,7 +160,7 @@ box_height = 200.0
 [desktop_widgets.widget.clock.settings]
 background = false
 center_text = true
-font_family = "Adwaita Sans"
+font_family = "0xProto Nerd Font"
 format = "{:%H:%M}"
 color = "#ffffff"
 shadow = true
@@ -201,7 +201,7 @@ box_height = 34.0
 label = "Second Screen"
 glyph = "device-desktop"
 variant = "secondary"
-font_family = "Adwaita Sans"
+font_family = "0xProto Nerd Font"
 command = "~/.local/bin/phone-second-screen"
 
 [desktop_widgets.widget.phone_mirror]
@@ -216,7 +216,7 @@ box_height = 34.0
 label = "Mirror Screen"
 glyph = "device-mobile"
 variant = "secondary"
-font_family = "Adwaita Sans"
+font_family = "0xProto Nerd Font"
 command = "~/.local/bin/phone-mirror"
 
 [desktop_widgets.widget.lyrics]

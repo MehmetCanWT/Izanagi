@@ -30,7 +30,7 @@ local function metricRow(name, subtext, pct, points, accent)
   local leftItems = {
     ui.label({
       text = name,
-      fontFamily = "Adwaita Sans",
+      fontFamily = "0xProto Nerd Font",
       fontSize = 15,
       fontWeight = "bold",
       color = "#ffffff",
@@ -40,7 +40,7 @@ local function metricRow(name, subtext, pct, points, accent)
   if subtext and subtext ~= "" then
     table.insert(leftItems, ui.label({
       text = subtext,
-      fontFamily = "Adwaita Mono",
+      fontFamily = "0xProto Nerd Font Mono",
       fontSize = 12,
       fontWeight = "medium",
       color = "#ffffffb0",
@@ -53,7 +53,7 @@ local function metricRow(name, subtext, pct, points, accent)
       ui.row({ gap = 8, align = "center" }, leftItems),
       ui.label({
         text = pct and string.format("%.0f%%", pct) or "—",
-        fontFamily = "Adwaita Mono",
+        fontFamily = "0xProto Nerd Font Mono",
         fontSize = 17,
         fontWeight = "bold",
         color = "#ffffff",

@@ -134,7 +134,7 @@ local function renderWidget()
       ui.column({ gap = 2, align = "start", width = coverSize }, {
         ui.label({
           text = "Not Playing",
-          fontFamily = "Adwaita Sans",
+          fontFamily = "0xProto Nerd Font",
           fontSize = 18,
           fontWeight = "bold",
           color = "#ffffffcc",
@@ -144,7 +144,7 @@ local function renderWidget()
         }),
         ui.label({
           text = "Sonata",
-          fontFamily = "Adwaita Sans",
+          fontFamily = "0xProto Nerd Font",
           fontSize = 14,
           fontWeight = "medium",
           color = "#ffffff70",
@@ -169,7 +169,7 @@ local function renderWidget()
         }),
         ui.label({
           text = "0:00 / 0:00",
-          fontFamily = "Adwaita Mono",
+          fontFamily = "0xProto Nerd Font Mono",
           fontSize = 12,
           fontWeight = "medium",
           color = "#ffffff70",
@@ -220,7 +220,7 @@ local function renderWidget()
   table.insert(items, ui.column({ gap = 2, align = "start", width = coverSize }, {
     ui.label({
       text = song.title,
-      fontFamily = "Adwaita Sans",
+      fontFamily = "0xProto Nerd Font",
       fontSize = 18,
       fontWeight = "bold",
       color = "#ffffff",
@@ -230,7 +230,7 @@ local function renderWidget()
     }),
     ui.label({
       text = song.artist or "",
-      fontFamily = "Adwaita Sans",
+      fontFamily = "0xProto Nerd Font",
       fontSize = 14,
       fontWeight = "medium",
       color = "#ffffffcc",
@@ -257,7 +257,7 @@ local function renderWidget()
     }),
     ui.label({
       text = string.format("%s / %s", fmtMs(livePosMs), fmtMs(durMs)),
-      fontFamily = "Adwaita Mono",
+      fontFamily = "0xProto Nerd Font Mono",
       fontSize = 12,
       fontWeight = "medium",
       color = "#ffffffaa",

@@ -209,7 +209,7 @@ local function renderLyrics()
   if prevText and prevText ~= "" then
     table.insert(rows, ui.label({
       text = prevText,
-      fontFamily = "Adwaita Sans",
+      fontFamily = "0xProto Nerd Font",
       fontSize = 12,
       fontWeight = "normal",
       color = "#ffffff48",
@@ -223,7 +223,7 @@ local function renderLyrics()
   if activeText and activeText ~= "" then
     local fillProps = {
       text = activeText,
-      fontFamily = "Adwaita Sans",
+      fontFamily = "0xProto Nerd Font",
       fontSize = 17,
       fontWeight = "bold",
       color = "#ffffff48",
@@ -242,7 +242,7 @@ local function renderLyrics()
   if nextText and nextText ~= "" then
     table.insert(rows, ui.label({
       text = nextText,
-      fontFamily = "Adwaita Sans",
+      fontFamily = "0xProto Nerd Font",
       fontSize = 13,
       fontWeight = "medium",
       color = "#ffffff70",
