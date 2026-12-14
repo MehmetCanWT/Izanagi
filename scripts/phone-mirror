@@ -113,7 +113,7 @@ if [[ "$ROTATE" =~ ^(0|90|180|270)$ ]]; then
 fi
 
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-LOCK_PID_FILE="$RUNTIME_DIR/izanagi-mirror.pid"
+LOCK_FILE="$RUNTIME_DIR/izanagi-mirror.lock"
 ROT_FLAG="$RUNTIME_DIR/izanagi-rotated-${SERIAL//[^a-zA-Z0-9._-]/_}"
 
 restore_rotation() {
@@ -127,15 +127,11 @@ run_scrcpy() {
     scrcpy "${ARGS[@]}" "$@"
 }
 
-if [ -f "$LOCK_PID_FILE" ]; then
-    old_pid="$(cat "$LOCK_PID_FILE" 2>/dev/null || true)"
-    if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
-        pkill -P "$old_pid" 2>/dev/null || true
-        kill "$old_pid" 2>/dev/null || true
-    fi
-    rm -f "$LOCK_PID_FILE"
+exec {mirror_lock}>"$LOCK_FILE"
+if ! flock -n "$mirror_lock"; then
+    notify_err "Yansıtma zaten açık" "Yeni bir cihaz seçmek için mevcut yansıtmayı kapatın."
+    exit 1
 fi
-pkill -x scrcpy 2>/dev/null || true
 
 LOCKED=0
 if [ "$KEEP_SCREEN" -eq 0 ]; then
@@ -177,22 +173,22 @@ cleanup_temp() {
         kill "$WATCHER_PID" 2>/dev/null || true
     fi
     if [ -n "$SCRCPY_PID" ] && kill -0 "$SCRCPY_PID" 2>/dev/null; then
-        pkill -P "$SCRCPY_PID" 2>/dev/null || true
         kill "$SCRCPY_PID" 2>/dev/null || true
+        wait "$SCRCPY_PID" 2>/dev/null || true
     fi
-    rm -f "$RELAUNCH_FLAG" "$LOCK_PID_FILE"
+    rm -f "$RELAUNCH_FLAG"
     restore_rotation
 }
-trap cleanup_temp EXIT INT TERM HUP
-echo "$$" > "$LOCK_PID_FILE"
+trap cleanup_temp EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 
 command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \
     "Telefon Kilitli" "Kilidi açınca AMOLED koruma otomatik devreye girecek" || true
 
 # Start Phase 1 in background cleanly
-(
-    run_scrcpy
-) &
+scrcpy "${ARGS[@]}" &
 SCRCPY_PID=$!
 
 (
@@ -201,7 +197,7 @@ SCRCPY_PID=$!
         kill -0 "$SCRCPY_PID" 2>/dev/null || exit 0
         if adb -s "$SERIAL" shell "dumpsys window policy 2>/dev/null | grep -m1 'showing='" </dev/null 2>/dev/null | grep -q 'false'; then
             echo 1 > "$RELAUNCH_FLAG"
-            pkill -P "$SCRCPY_PID" -x scrcpy 2>/dev/null || kill "$SCRCPY_PID" 2>/dev/null || true
+            kill "$SCRCPY_PID" 2>/dev/null || true
             exit 0
         fi
     done
@@ -221,7 +217,7 @@ if [ -n "$WATCHER_PID" ]; then
 fi
 
 if [ -s "$RELAUNCH_FLAG" ]; then
-    rm -f "$RELAUNCH_FLAG" "$LOCK_PID_FILE"
+    rm -f "$RELAUNCH_FLAG"
     trap - EXIT INT TERM HUP
     sleep 0.25
     command -v notify-send >/dev/null 2>&1 && notify-send -a "Phone Mirror" -i phone \

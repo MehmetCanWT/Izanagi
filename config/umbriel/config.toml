@@ -1,0 +1,181 @@
+[include.optional]
+files = ["noctalia.toml"]
+
+[general]
+mod_key = "Super"
+
+[environment]
+BROWSER = "helium-browser"
+QT_QPA_PLATFORM = "wayland;xcb"
+QT_QPA_PLATFORMTHEME = "gtk3"
+GTK_THEME = "adw-gtk3-dark"
+MOZ_ENABLE_WAYLAND = "1"
+ELECTRON_OZONE_PLATFORM_HINT = "auto"
+
+[output.eDP-1]
+mode = "1920x1080@144"
+scale = 1
+workspaces = 10
+vrr = "disabled"
+workspace_axis = "horizontal"
+tearing = true
+direct_scanout = false
+
+[layout]
+mode = "dwindle"
+gap = 5
+
+[layout.struts]
+left = 5
+right = 5
+top = 5
+bottom = 5
+
+[appearance]
+border_width = 2
+corner_radius = 10
+
+[appearance.blur]
+radius = 5
+
+[appearance.shadow]
+softness = 8
+offset_x = 0
+offset_y = 0
+
+[colors]
+shadow = "#000000AA"
+
+[input]
+tiled_edge_resize = true
+
+[input.cursor]
+theme = "capitaine-cursors"
+size = 24
+
+[input.keyboard]
+layout = "us"
+
+[input.focus]
+follows_mouse = "sloppy"
+
+[input.mouse]
+accel_profile = "flat"
+sensitivity = 0.0
+natural_scroll = false
+
+[input.touchpad]
+tap = true
+natural_scroll = true
+accel_profile = "flat"
+sensitivity = 0.0
+disable_while_typing = true
+
+[input.touchpad.gestures.three_finger]
+up = "none"
+down = "none"
+left = "workspaces"
+right = "workspaces"
+
+[keybinds]
+"Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Mod+Return" = { action = "spawn ghostty", repeat = false }
+"Mod+E" = { action = "spawn luciole", repeat = false }
+"Mod+B" = { action = "spawn helium-browser", repeat = false }
+"Mod+W" = { action = "spawn noctalia msg panel-toggle wallpaper", repeat = false }
+"Mod+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }
+"Mod+K" = { action = "cheatsheet-toggle", repeat = false }
+"Mod+L" = { action = "spawn noctalia msg session lock", repeat = false }
+"Mod+Escape" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
+"Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
+"Alt+Tab" = { action = "spawn noctalia msg window-switcher hold", repeat = false }
+"Alt+Shift+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }
+"Mod+Tab" = { action = "overview-toggle", repeat = false }
+"Mod+Shift+Tab" = { action = "overview-toggle spread", repeat = false }
+"Mod+Q" = { action = "window-close", repeat = false }
+"Mod+C" = { action = "window-toggle-floating", repeat = false }
+"Mod+F" = { action = "spawn ~/.config/umbriel/toggle-fullscreen", repeat = false }
+"Mod+Shift+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+J" = { action = "layout-toggle-split", repeat = false }
+"Mod+D" = { action = "workspace-toggle-show-desktop", repeat = false }
+"Mod+S" = { action = "scratchpad-toggle", repeat = false }
+"Mod+Shift+S" = { action = "window-move-to-scratchpad", repeat = false }
+
+"Mod+Left" = "window-focus-left"
+"Mod+Right" = "window-focus-right"
+"Mod+Up" = "window-focus-up"
+"Mod+Down" = "window-focus-down"
+"Mod+Alt+A" = "window-focus-left"
+"Mod+Alt+D" = "window-focus-right"
+"Mod+Alt+W" = "window-focus-up"
+"Mod+Alt+S" = "window-focus-down"
+"Mod+Shift+Left" = "window-swap-left"
+"Mod+Shift+Right" = "window-swap-right"
+"Mod+Shift+Up" = "window-swap-up"
+"Mod+Shift+Down" = "window-swap-down"
+"Mod+WheelDown" = "workspace-next"
+"Mod+WheelUp" = "workspace-previous"
+"Mod+1" = "workspace-switch --index 1"
+"Mod+Shift+1" = "window-move-to-workspace --index 1"
+"Mod+2" = "workspace-switch --index 2"
+"Mod+Shift+2" = "window-move-to-workspace --index 2"
+"Mod+3" = "workspace-switch --index 3"
+"Mod+Shift+3" = "window-move-to-workspace --index 3"
+"Mod+4" = "workspace-switch --index 4"
+"Mod+Shift+4" = "window-move-to-workspace --index 4"
+"Mod+5" = "workspace-switch --index 5"
+"Mod+Shift+5" = "window-move-to-workspace --index 5"
+"Mod+6" = "workspace-switch --index 6"
+"Mod+Shift+6" = "window-move-to-workspace --index 6"
+"Mod+7" = "workspace-switch --index 7"
+"Mod+Shift+7" = "window-move-to-workspace --index 7"
+"Mod+8" = "workspace-switch --index 8"
+"Mod+Shift+8" = "window-move-to-workspace --index 8"
+"Mod+9" = "workspace-switch --index 9"
+"Mod+Shift+9" = "window-move-to-workspace --index 9"
+"Mod+0" = "workspace-switch --index 10"
+"Mod+Shift+0" = "window-move-to-workspace --index 10"
+"Print" = { action = "spawn noctalia msg screenshot-region --annotate", repeat = false }
+"Shift+Print" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
+"Alt+Print" = { action = "spawn noctalia msg plugin noctalia/screen_recorder:service all toggle", repeat = false }
+"Mod+M" = { action = "spawn ~/.local/bin/phone-mirror", repeat = false }
+"Mod+Shift+M" = { action = "spawn ~/.local/bin/phone-second-screen", repeat = false }
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", allow_when_locked = true, repeat = false }
+"XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+"XF86AudioPause" = { action = "spawn noctalia msg media pause", allow_when_locked = true, repeat = false }
+"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true, repeat = false }
+"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true, repeat = false }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+
+[[window_rule]]
+match.is_focused = false
+opacity = 0.95
+blur = true
+
+[[window_rule]]
+match.app_id = '^(org\.pulseaudio\.pavucontrol|pavucontrol)$'
+default_floating = true
+default_floating_size_px = { width = 800, height = 500 }
+
+[[window_rule]]
+match.app_id = '^(nm-connection-editor|scrcpy)$'
+default_floating = true
+
+[[window_rule]]
+match.app_id = '^(swayimg|swayimg_.*)$'
+default_floating = true
+default_floating_size_px = { width = 1200, height = 760 }
+
+[[window_rule]]
+match.app_id = '^(steam_app_.*|cs2|dota2|gamescope|Minecraft.*|factorio|scrcpy)$'
+tearing = true
+blur = false
+shadow = false
+
+[[window_rule]]
+match.app_id = '^dev\.noctalia\.(Noctalia|UmbrielSharePicker|UmbrielShortcuts)$'
+default_floating = true

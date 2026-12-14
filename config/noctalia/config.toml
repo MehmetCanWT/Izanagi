@@ -1,0 +1,240 @@
+[shell]
+font_family = "0xProto Nerd Font"
+polkit_agent = true
+launch_apps_as_systemd_services = true
+
+[shell.screenshot]
+directory = "~/Pictures/Screenshots"
+filename_pattern = "%Y%m%d_%H%M%S"
+append_mode_suffix = false
+copy_to_clipboard = true
+
+[shell.mpris]
+blacklist = ["kdeconnect"]
+
+[theme]
+mode = "dark"
+source = "wallpaper"
+custom_palette = "Izanagi"
+wallpaper_scheme = "faithful"
+
+[theme.templates]
+builtin_ids = ["ghostty", "gtk3", "gtk4", "luciole", "umbriel"]
+
+[plugins]
+enabled = ["noctalia/screen_recorder", "noctalia/lyrics", "felipeartur/ai-usagebar", "nomadcxx/gamer-mode", "0rgl/localsend-plus"]
+
+[plugin_settings."noctalia/screen_recorder"]
+video_source = "focused"
+directory = "~/Videos/Ekran Kayıtları"
+frame_rate = 60
+frame_rate_mode = "cfr"
+audio_source = "none"
+
+[wallpaper]
+directory = "~/Pictures/Wallpapers"
+fill_mode = "crop"
+
+[wallpaper.default]
+path = "~/Pictures/Wallpapers/surreal-cherry-3840x2160-26233.jpg"
+
+[notification]
+enable_daemon = true
+position = "bottom_right"
+
+[idle.behavior.lock]
+enabled = true
+action = "lock"
+timeout = 300
+
+[idle.behavior.screen-off]
+enabled = false
+action = "screen_off"
+
+[bar.main]
+position = "top"
+thickness = 34
+margin_edge = 4
+margin_ends = 8
+padding = 12
+widget_spacing = 8
+radius = 10
+background_opacity = 0.88
+border = "primary"
+border_width = 1
+shadow = false
+start = ["clock", "workspaces", "group:plugins"]
+center = ["taskbar"]
+end = ["tray", "group:status", "notifications", "session"]
+
+
+[[bar.main.capsule_group]]
+id = "plugins"
+members = ["ai_usage", "localsend", "gamer_mode", "recording"]
+fill = "surface_container"
+padding = 7
+radius = 7
+opacity = 0.75
+widget_spacing = 8
+
+[[bar.main.capsule_group]]
+id = "status"
+members = ["volume", "brightness", "wifi", "bluetooth", "battery"]
+fill = "surface_container"
+padding = 7
+radius = 7
+opacity = 0.75
+widget_spacing = 8
+
+[widget.tray]
+drawer = true
+drawer_columns = 4
+
+[widget.wifi]
+type = "custom_button"
+glyph = "wifi"
+label = "WiFi"
+
+[widget.wifi.actions]
+left = "panel-toggle control-center home"
+middle = "panel-toggle control-center network"
+right = "wifi-toggle"
+
+[widget.brightness]
+type = "izanagi/desktop:brightness"
+
+[widget.ai_usage]
+type = "felipeartur/ai-usagebar:bar"
+visualization = "none"
+provider_limit = 1
+
+[widget.localsend]
+type = "0rgl/localsend-plus:widget"
+
+[widget.gamer_mode]
+type = "nomadcxx/gamer-mode:gamermode"
+
+[[control_center.shortcuts]]
+type = "wifi"
+
+[[control_center.shortcuts]]
+type = "caffeine"
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "nightlight"
+
+[[control_center.shortcuts]]
+type = "notification"
+
+[[control_center.shortcuts]]
+type = "power_profile"
+
+[widget.recording]
+type = "noctalia/screen_recorder:recorder"
+
+[widget.clock]
+format = "{:%a %d %b  %H:%M}"
+
+[widget.workspaces]
+hide_when_empty = true
+
+[widget.taskbar]
+only_active_workspace = true
+taskbar_max_width = 280
+
+[desktop_widgets]
+enabled = true
+widget_order = ["clock", "system", "media", "lyrics", "phone_display", "phone_mirror"]
+
+[desktop_widgets.widget.clock]
+type = "clock"
+output = "eDP-1"
+cx = 960.0
+cy = 280.0
+box_width = 600.0
+box_height = 200.0
+
+[desktop_widgets.widget.clock.settings]
+background = false
+center_text = true
+font_family = "Adwaita Sans"
+format = "{:%H:%M}"
+color = "#ffffff"
+shadow = true
+
+[desktop_widgets.widget.system]
+type = "izanagi/desktop:resources"
+output = "eDP-1"
+cx = 176.0
+cy = 924.0
+box_width = 280.0
+box_height = 240.0
+
+[desktop_widgets.widget.system.settings]
+background = false
+background_padding = 0.0
+
+[desktop_widgets.widget.media]
+type = "izanagi/desktop:sonata"
+output = "eDP-1"
+cx = 1744.0
+cy = 849.0
+box_width = 0.0
+box_height = 0.0
+
+[desktop_widgets.widget.media.settings]
+background = false
+background_padding = 0.0
+
+[desktop_widgets.widget.phone_display]
+type = "button"
+output = "eDP-1"
+cx = 104.0
+cy = 773.0
+box_width = 136.0
+box_height = 34.0
+
+[desktop_widgets.widget.phone_display.settings]
+label = "Second Screen"
+glyph = "device-desktop"
+variant = "secondary"
+font_family = "Adwaita Sans"
+command = "~/.local/bin/phone-second-screen"
+
+[desktop_widgets.widget.phone_mirror]
+type = "button"
+output = "eDP-1"
+cx = 248.0
+cy = 773.0
+box_width = 136.0
+box_height = 34.0
+
+[desktop_widgets.widget.phone_mirror.settings]
+label = "Mirror Screen"
+glyph = "device-mobile"
+variant = "secondary"
+font_family = "Adwaita Sans"
+command = "~/.local/bin/phone-mirror"
+
+[desktop_widgets.widget.lyrics]
+enabled = true
+type = "izanagi/desktop:lyrics"
+output = "eDP-1"
+cx = 1744.0
+cy = 602.0
+box_width = 0.0
+box_height = 0.0
+
+[desktop_widgets.widget.lyrics.settings]
+background = false
+background_padding = 0.0
+
+[widget.battery.actions]
+left = "panel-toggle control-center power"
+right = "caffeine-toggle"
+
+[brightness]
+minimum_brightness = 0.01

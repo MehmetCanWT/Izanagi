@@ -1,0 +1,38 @@
+id = "izanagi/desktop"
+name = "Izanagi Desktop"
+description = "Sonata playback, transparent system usage graphs, and brightness/blue-light controls."
+version = "1.1.0"
+plugin_api = 58
+author = "izanagi"
+license = "MIT"
+icon = "clock"
+
+[[widget]]
+id = "brightness"
+entry = "brightness_widget.luau"
+
+[[panel]]
+id = "brightness-panel"
+entry = "brightness_panel.luau"
+width = 320
+height = "content"
+max_height = 420
+placement = "attached"
+position = "auto"
+keyboard_focus = "on_demand"
+
+[[desktop_widget]]
+id = "resources"
+entry = "resources.luau"
+
+[[desktop_widget]]
+id = "sonata"
+entry = "sonata.luau"
+
+[[desktop_widget]]
+id = "lyrics"
+entry = "lyrics.luau"
+
+[[service]]
+id = "game-watcher"
+entry = "game_watcher.luau"

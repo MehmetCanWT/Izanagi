@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+runtime_dir="${XDG_RUNTIME_DIR:?}"
+control_socket="$runtime_dir/izanagi-umbriel-wayvnc.sock"
+output=izanagi-phone
+port=5900
+listen=127.0.0.1
+mode=1920x1080@60
+serial=
+transform=
+action="${1:-menu}"
+if (( $# > 0 )); then shift; fi
+
+for arg in "$@"; do
+    case "$arg" in
+        --port=*) port=${arg#--port=} ;;
+        --listen=*) listen=${arg#--listen=} ;;
+        --serial=*) serial=${arg#--serial=} ;;
+        --transform=*) transform=${arg#--transform=} ;;
+        --quiet) ;;
+        *) mode=$arg ;;
+    esac
+done
+
+control() {
+    wayvncctl -S "$control_socket" "$@" >/dev/null 2>&1
+}
+
+case "$action" in
+    status) if control output-list; then echo on; else echo off; fi; exit ;;
+    stop) control wayvnc-exit || true; exit ;;
+    menu|toggle) if control wayvnc-exit; then exit 0; fi ;;
+    start) ;;
+    *) printf 'Usage: %s {menu|start|stop|toggle|status} [mode] [--port=PORT] [--serial=ID]\n' "$0" >&2; exit 2 ;;
+esac
+
+exec {lock_fd}>"$runtime_dir/izanagi-umbriel-wayvnc.lock"
+flock -n "$lock_fd" || exit 0
+
+devices=
+if command -v adb >/dev/null 2>&1; then
+    devices=$(adb devices | awk 'NR > 1 && $2 == "device" {print $1}')
+fi
+if [[ "$action" == menu ]]; then
+    if [[ -z "$devices" ]]; then
+        notify-send "İkinci ekran" "ADB bağlantısı olan bir Android cihaz bulunamadı."
+        exit 1
+    fi
+    serial=$(printf '%s\n' "$devices" | noctalia dmenu --prompt "İkinci ekran cihazı") || exit 0
+    [[ -n "$serial" ]] || exit 0
+    mode=$(printf '%s\n' '1920x1080@60' '2000x1200@60' '2400x1080@60' |
+        noctalia dmenu --prompt "İkinci ekran çözünürlüğü") || exit 0
+    [[ -n "$mode" ]] || exit 0
+elif [[ -z "$serial" && -n "$devices" ]]; then
+    serial=${devices%%$'\n'*}
+fi
+if [[ -n "$serial" ]] && ! printf '%s\n' "$devices" | grep -Fxq -- "$serial"; then
+    notify-send "İkinci ekran" "Seçilen Android cihaz ADB üzerinden bağlı değil."
+    exit 1
+fi
+case "$mode" in
+    fhd) mode=1920x1080@60 ;;
+    tablet) mode=2000x1200@60 ;;
+    phone) mode=2400x1080@60 ;;
+esac
+case "$transform" in
+    ''|normal|90|180|270|flipped|flipped-90|flipped-180|flipped-270) ;;
+    0) transform=normal ;;
+    1) transform=90 ;;
+    2) transform=180 ;;
+    3) transform=270 ;;
+    4) transform=flipped ;;
+    5) transform=flipped-90 ;;
+    6) transform=flipped-180 ;;
+    7) transform=flipped-270 ;;
+    *) printf 'Invalid output transform: %s\n' "$transform" >&2; exit 2 ;;
+esac
+if ! [[ "$port" =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
+    printf 'Invalid VNC port: %s\n' "$port" >&2
+    exit 2
+fi
+if [[ -z "$listen" || "$listen" == -* ]]; then
+    printf 'Invalid VNC listen address: %s\n' "$listen" >&2
+    exit 2
+fi
+port=$((10#$port))
+fps=60
+if [[ "$mode" =~ @([0-9]+)$ ]]; then fps=${BASH_REMATCH[1]}; fi
+if ! umbriel output-create "$output" "$mode"; then
+    notify-send "İkinci ekran" "Umbriel sanal ekranı oluşturamadı."
+    exit 1
+fi
+
+vnc_pid=
+reverse_active=false
+transform_key="output.$output.transform"
+cleanup() {
+    if [[ -n "$vnc_pid" ]]; then
+        kill "$vnc_pid" 2>/dev/null || true
+        wait "$vnc_pid" 2>/dev/null || true
+    fi
+    if "$reverse_active"; then
+        adb -s "$serial" reverse --remove "tcp:$port" >/dev/null 2>&1 || true
+    fi
+    umbriel output-destroy "$output" >/dev/null 2>&1 || true
+    if [[ -n "$transform" ]]; then
+        umbriel config unset "$transform_key" >/dev/null 2>&1 || true
+    fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [[ -n "$transform" ]]; then
+    umbriel config set "$transform_key" "$(printf '"%s"' "$transform")"
+fi
+wayvnc -C /dev/null -e -r -o "$output" -f "$fps" -S "$control_socket" "$listen" "$port" &
+vnc_pid=$!
+for _ in {1..30}; do
+    if control output-list; then break; fi
+    kill -0 "$vnc_pid" 2>/dev/null || break
+    sleep 0.1
+done
+if ! control output-list; then
+    notify-send "İkinci ekran" "WayVNC $listen:$port üzerinde başlatılamadı."
+    exit 1
+fi
+
+if [[ -n "$serial" ]]; then
+    if ! adb -s "$serial" reverse --no-rebind "tcp:$port" "tcp:$port" >/dev/null; then
+        notify-send "İkinci ekran" "ADB bağlantı noktası yönlendirmesi kurulamadı."
+        exit 1
+    fi
+    reverse_active=true
+    notify-send "İkinci ekran" "Android VNC istemcisinde 127.0.0.1:$port adresine bağlan."
+else
+    notify-send "İkinci ekran" "WayVNC $listen:$port üzerinde dinliyor."
+fi
+wait "$vnc_pid"

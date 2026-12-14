@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ===================================================================
-# Izanagi Setup & Installation Script (Hyprland + Quickshell + Matugen)
+# Izanagi Setup & Installation Script (Umbriel + Noctalia)
 # ===================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,7 +10,7 @@ echo "==> Setting up Izanagi from: $SCRIPT_DIR"
 
 mkdir -p "$HOME/.local/bin" "$HOME/.config"
 
-for pkg in quickshell matugen adw-gtk-theme swayimg hyprsunset hypridle jq cliphist wl-clipboard brightnessctl playerctl scrcpy android-tools wayvnc gamemode; do
+for pkg in adw-gtk-theme swayimg jq cliphist wl-clipboard brightnessctl playerctl ffmpeg python scrcpy android-tools wayvnc gamemode; do
     if ! command -v "$pkg" >/dev/null 2>&1 && ! pacman -Qi "$pkg" >/dev/null 2>&1; then
         if command -v pacman >/dev/null 2>&1; then
             echo "==> Installing $pkg via pacman..."
@@ -44,7 +44,7 @@ if ! command -v rustfetch >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/rustfetch"
 fi
 
 # Install helper scripts
-for script in game-run phone-mirror phone-rotate virtual-monitor apply-wallpaper; do
+for script in game-run phone-mirror phone-rotate phone-second-screen virtual-monitor; do
     if [ -f "$SCRIPT_DIR/scripts/$script" ]; then
         install -Dm755 "$SCRIPT_DIR/scripts/$script" "$HOME/.local/bin/$script"
     fi
@@ -64,12 +64,24 @@ link_config() {
 
 echo "==> Linking configs..."
 link_config "$SCRIPT_DIR/config/fontconfig" "$HOME/.config/fontconfig"
-link_config "$SCRIPT_DIR/config/ghostty"    "$HOME/.config/ghostty"
-link_config "$SCRIPT_DIR/config/hypr"       "$HOME/.config/hypr"
-link_config "$SCRIPT_DIR/config/matugen"    "$HOME/.config/matugen"
-link_config "$SCRIPT_DIR/config/quickshell" "$HOME/.config/quickshell"
 link_config "$SCRIPT_DIR/config/rustfetch"  "$HOME/.config/rustfetch"
 link_config "$SCRIPT_DIR/config/swayimg"    "$HOME/.config/swayimg"
+
+mkdir -p "$HOME/.config/ghostty"
+link_config "$SCRIPT_DIR/config/ghostty/config.ghostty" "$HOME/.config/ghostty/config.ghostty"
+
+mkdir -p "$HOME/.config/noctalia/palettes" "$HOME/.local/share/noctalia/plugins"
+link_config "$SCRIPT_DIR/config/noctalia/config.toml"           "$HOME/.config/noctalia/config.toml"
+link_config "$SCRIPT_DIR/config/noctalia/palettes/Izanagi.json" "$HOME/.config/noctalia/palettes/Izanagi.json"
+link_config "$SCRIPT_DIR/config/noctalia-plugins/izanagi-desktop" "$HOME/.local/share/noctalia/plugins/izanagi-desktop"
+
+mkdir -p "$HOME/.config/umbriel"
+link_config "$SCRIPT_DIR/config/umbriel/config.toml"       "$HOME/.config/umbriel/config.toml"
+link_config "$SCRIPT_DIR/config/umbriel/toggle-fullscreen" "$HOME/.config/umbriel/toggle-fullscreen"
+if [ ! -e "$HOME/.config/umbriel/noctalia.toml" ] && [ -f "$SCRIPT_DIR/config/umbriel/noctalia.toml" ]; then
+    cp -f "$SCRIPT_DIR/config/umbriel/noctalia.toml" "$HOME/.config/umbriel/noctalia.toml"
+fi
+
 mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.config/luciole"
 link_config "$SCRIPT_DIR/config/gtk-3.0/settings.ini" "$HOME/.config/gtk-3.0/settings.ini"
 link_config "$SCRIPT_DIR/config/gtk-3.0/gtk.css"      "$HOME/.config/gtk-3.0/gtk.css"
@@ -92,24 +104,6 @@ if [ -d "$SCRIPT_DIR/config/nbfc" ] && command -v nbfc >/dev/null 2>&1; then
     sudo cp -f "$SCRIPT_DIR/config/nbfc/nbfc.json" /etc/nbfc/nbfc.json
     sudo cp -f "$SCRIPT_DIR/config/nbfc/configs/"*.json /etc/nbfc/configs/
     sudo systemctl enable --now nbfc_service || true
-fi
-
-# Install & enable Hyprland plugins via hyprpm
-if command -v hyprpm >/dev/null 2>&1; then
-    echo "==> Installing Hyprland plugins via hyprpm..."
-    hyprpm update || true
-    for spec in \
-        "https://github.com/gfhdhytghd/hypr-edgehover|hypr-edgehover" \
-        "https://github.com/gfhdhytghd/HyprCapture|hyprcapture" \
-        "https://github.com/mennemann/hyprland-confined-floats|confined-floats" \
-        "https://github.com/KZDKM/Hyprspace|Hyprspace"
-    do
-        repo="${spec%%|*}"
-        plugin="${spec##*|}"
-        yes | hyprpm add "$repo" || true
-        hyprpm enable "$plugin" || true
-    done
-    hyprpm reload -n || true
 fi
 
 echo "==> Izanagi installation complete!"

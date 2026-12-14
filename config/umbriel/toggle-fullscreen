@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+app_id=$(umbriel focused-window --json | jq -er '.app_id | ascii_downcase') || exit 0
+case "$app_id" in
+    *zen*|*helium*|*firefox*|*chromium*)
+        exec umbriel msg window-toggle-maximize-to-edges
+        ;;
+    *)
+        exec umbriel msg window-toggle-fullscreen
+        ;;
+esac
