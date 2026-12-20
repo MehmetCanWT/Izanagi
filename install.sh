@@ -50,6 +50,11 @@ for script in game-run phone-mirror phone-rotate phone-second-screen virtual-mon
     fi
 done
 
+# Keep the laptop running when the lid closes, on battery or external power.
+sudo install -Dm644 "$SCRIPT_DIR/config/systemd/logind.conf.d/90-izanagi-lid.conf" \
+    /etc/systemd/logind.conf.d/90-izanagi-lid.conf
+sudo systemctl reload systemd-logind
+
 link_config() {
     local src="$1"
     local dst="$2"
