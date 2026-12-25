@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+wp="${1:-}"
+[ -n "$wp" ] && [ -f "$wp" ] || { printf 'Usage: %s /path/to/wallpaper\n' "$0" >&2; exit 2; }
+wp="$(readlink -f "$wp")"
+
+mkdir -p "$HOME/.config/hypr"
+cat > "$HOME/.config/hypr/hyprpaper.conf" <<EOF
+splash = false
+ipc = true
+
+wallpaper {
+    monitor =
+    path = $wp
+    fit_mode = cover
+}
+EOF
+
+# Apply wallpaper immediately (non-blocking)
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+    hyprctl hyprpaper wallpaper ",$wp,cover" >/dev/null 2>&1 || true
+fi
+
+# Extract colors in background from a tiny 128px thumbnail (~2x faster on 4K images)
+if command -v matugen >/dev/null 2>&1; then
+    setsid -f bash -c '
+        wp="$1"
+        thumb=""
+        if command -v vipsthumbnail >/dev/null 2>&1; then
+            thumb="$(mktemp /tmp/izanagi-mg-XXXXXX.png)"
+            vipsthumbnail -s 128x128 "$wp" -o "$thumb" >/dev/null 2>&1 || { rm -f "$thumb"; thumb=""; }
+        elif command -v magick >/dev/null 2>&1; then
+            thumb="$(mktemp /tmp/izanagi-mg-XXXXXX.png)"
+            magick "$wp" -thumbnail 128x128 "$thumb" >/dev/null 2>&1 || { rm -f "$thumb"; thumb=""; }
+        fi
+        matugen image "${thumb:-$wp}" --source-color-index 0 --resize-filter nearest >/dev/null 2>&1 || true
+        [ -n "$thumb" ] && rm -f "$thumb"
+    ' _ "$wp" </dev/null >/dev/null 2>&1
+fi

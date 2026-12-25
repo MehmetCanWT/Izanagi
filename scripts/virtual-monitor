@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-if (( $# == 0 )); then set -- toggle; fi
-exec "$(dirname -- "$0")/phone-second-screen" "$@"

@@ -1,6 +1,6 @@
 # Ghostty Terminal Configuration
 
-theme = noctalia
+config-file = ?theme.ghostty
 font-family = 0xProto Nerd Font Mono
 window-decoration = false
 copy-on-select = both

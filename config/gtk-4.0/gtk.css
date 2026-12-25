@@ -1,4 +1,4 @@
-@import url("noctalia.css");
+@import url("colors.css");
 
 .navigation-sidebar > row:selected {
     background-color: @accent_bg_color;

@@ -1,6 +1,7 @@
 # Generated dynamic theme & runtime cache files
 config/hypr/configs/theme.lua
 config/hypr/hyprpaper.conf
+config/hypr/hyprlock-colors.conf
 config/ghostty/theme.ghostty
 config/gtk-3.0/colors.css
 config/gtk-4.0/colors.css
