@@ -144,8 +144,8 @@ Scope {
 
         Rectangle {
             anchors.centerIn: parent
-            width: Math.min(parent.width - 48, 580)
-            height: 460
+            width: Math.min(parent.width - 80, 880)
+            height: Math.min(parent.height - 100, 720)
             radius: 16
             color: Theme.bg
             border.width: 1
@@ -170,7 +170,7 @@ Scope {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 38
+                        height: 44
                         radius: 10
                         color: Theme.surfaceContainer
                         border.width: 1
@@ -239,7 +239,7 @@ Scope {
 
                     Rectangle {
                         width: 60
-                        height: 38
+                        height: 44
                         radius: 10
                         color: Theme.surfaceContainerHigh
                         Text {
@@ -273,7 +273,7 @@ Scope {
                         readonly property bool isCurrent: index === clipList.currentIndex
 
                         width: clipList.width
-                        height: modelData.isImage ? 72 : 40
+                        height: modelData.isImage ? 84 : 46
                         radius: 8
                         color: isCurrent ? Theme.primaryContainer : Theme.surfaceContainer
                         border.width: isCurrent ? 1 : 0
