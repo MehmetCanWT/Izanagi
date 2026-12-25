@@ -49,6 +49,10 @@ Scope {
     property int gpuPct: -1
     property int prevCpuTotal: 0
     property int prevCpuIdle: 0
+    property var audioSinks: []
+    property var audioSources: []
+    property string defaultSink: ""
+    property string defaultSource: ""
     property string mediaTitle: ""
     property string mediaArtist: ""
     property string mediaStatus: ""
@@ -110,7 +114,8 @@ Scope {
         if (!mediaProc.running) mediaProc.running = true
         if (root.activeTab === "network") scanWifi()
         else if (root.activeTab === "bluetooth") scanBt()
-        else if (root.activeTab === "system" && !sysStatsProc.running) sysStatsProc.running = true
+        else if (root.activeTab === "audio") scanAudio()
+        else if (root.activeTab === "system") { if (!sysStatsProc.running) sysStatsProc.running = true; sysInitTimer.restart() }
     }
     function runCmd(cmd) {
         Quickshell.execDetached(["sh", "-c", cmd])
@@ -151,12 +156,14 @@ Scope {
     }
     function scanWifi() { if (!wifiScanProc.running) { root.wifiScanning = true; wifiScanProc.running = true } }
     function scanBt() { if (!btScanProc.running) { root.btScanning = true; btScanProc.running = true } }
+    function scanAudio() { if (!audioDevicesProc.running) audioDevicesProc.running = true }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
+    Timer { id: sysInitTimer; interval: 450; repeat: false; onTriggered: { if (!sysStatsProc.running) sysStatsProc.running = true } }
     Timer { id: postOpenRefresh; interval: 240; onTriggered: root.refreshAll() }
     Timer { id: delayedRefresh; interval: 220; onTriggered: { root.refreshAll(); root.changed() } }
-    Timer { interval: 12000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { if (!overviewProc.running) overviewProc.running = true; if (!mediaProc.running) mediaProc.running = true } }
-    Timer { interval: 2500; running: root.open; repeat: true; onTriggered: { if (!overviewProc.running) overviewProc.running = true; if (!mediaProc.running) mediaProc.running = true; if (root.activeTab === "system" && !sysStatsProc.running) sysStatsProc.running = true } }
+    Timer { interval: 12000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { if (!overviewProc.running) overviewProc.running = true; if (!mediaProc.running) mediaProc.running = true; if (!sysStatsProc.running) sysStatsProc.running = true } }
+    Timer { interval: 2500; running: root.open; repeat: true; onTriggered: { if (!overviewProc.running) overviewProc.running = true; if (!mediaProc.running) mediaProc.running = true; if (root.activeTab === "system" && !sysStatsProc.running) sysStatsProc.running = true; if (root.activeTab === "audio" && !audioDevicesProc.running) audioDevicesProc.running = true } }
 
     Process {
         id: overviewProc
@@ -169,7 +176,6 @@ Scope {
             'echo "BAT:$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)"; echo "BST:$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)"; ' +
             'echo "PP:$(powerprofilesctl get 2>/dev/null || echo balanced)"; echo "CAF:$(ps -eo args | grep -q \'[i]zanagi-cc-caffeine\' && echo 1 || echo 0)"; ' +
             'wp=$(sed -n "s/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p" "$HOME/.config/hypr/hyprpaper.conf" 2>/dev/null | head -n1); ' +
-            '[ -n "$wp" ] || wp=$(awk \'/\\[wallpaper\\.default\\]/{f=1;next} f && /^[[:space:]]*path[[:space:]]*=/{sub(/^[[:space:]]*path[[:space:]]*=[[:space:]]*"?/,"");sub(/"?[[:space:]]*$/,"");print;exit}\' "$HOME/.local/state/noctalia/settings.toml" 2>/dev/null); ' +
             'echo "WP:$wp"'
         ]
         stdout: StdioCollector {
@@ -199,7 +205,7 @@ Scope {
 
     Process {
         id: mediaProc
-        command: ["sh", "-c", 'st=$(playerctl -i kdeconnect status 2>/dev/null || true); [ -n "$st" ] || exit 0; meta=$(playerctl -i kdeconnect metadata --format "{{title}}\t{{artist}}\t{{mpris:artUrl}}\t{{position}}\t{{mpris:length}}" 2>/dev/null || true); printf "%s\t%s\n" "$st" "$meta"']
+        command: ["sh", "-c", 'st=$(playerctl status 2>/dev/null || true); [ -n "$st" ] || exit 0; meta=$(playerctl metadata --format "{{title}}\t{{artist}}\t{{mpris:artUrl}}\t{{position}}\t{{mpris:length}}" 2>/dev/null || true); printf "%s\t%s\n" "$st" "$meta"']
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = this.text.trim()
@@ -231,7 +237,14 @@ Scope {
 
     Process {
         id: btScanProc
-        command: ["sh", "-c", 'bluetoothctl devices 2>/dev/null | head -n 16 | while read -r _ m n; do [ -n "$m" ] || continue; i=$(timeout 1 bluetoothctl info "$m" 2>/dev/null || true); c=$(printf "%s" "$i" | awk "/Connected:/{print \\$2;exit}"); p=$(printf "%s" "$i" | awk "/Paired:/{print \\$2;exit}"); printf "%s\t%s\t%s\t%s\n" "$m" "$n" "${c:-no}" "${p:-no}"; done']
+        command: ["bash", "-c",
+            "bluetoothctl devices 2>/dev/null | head -n 16 | while read -r _ m n; do " +
+            "[ -n \"$m\" ] || continue; " +
+            "i=$(timeout 1 bluetoothctl info \"$m\" 2>/dev/null || true); " +
+            "c=$(printf '%s' \"$i\" | awk '/Connected:/{print $2; exit}'); " +
+            "p=$(printf '%s' \"$i\" | awk '/Paired:/{print $2; exit}'); " +
+            "printf '%s\\t%s\\t%s\\t%s\\n' \"$m\" \"$n\" \"${c:-no}\" \"${p:-no}\"; done"
+        ]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.btScanning = false
@@ -244,12 +257,40 @@ Scope {
     }
 
     Process {
+        id: audioDevicesProc
+        command: ["python3", "-c",
+            "import json, subprocess\n" +
+            "def run(*a):\n" +
+            "  try: return subprocess.check_output(a, text=True, stderr=subprocess.DEVNULL).strip()\n" +
+            "  except Exception: return ''\n" +
+            "def parse(kind):\n" +
+            "  raw = run('pactl', '-f', 'json', 'list', kind)\n" +
+            "  try: arr = json.loads(raw)\n" +
+            "  except Exception: return []\n" +
+            "  return [{'name': d.get('name',''), 'desc': d.get('description') or d.get('name','')} for d in arr if not d.get('name','').endswith('.monitor')]\n" +
+            "print(json.dumps({'defaultSink': run('pactl','get-default-sink'), 'defaultSource': run('pactl','get-default-source'), 'sinks': parse('sinks'), 'sources': parse('sources')}))"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const d = JSON.parse(this.text.trim())
+                    root.defaultSink = d.defaultSink || ""
+                    root.defaultSource = d.defaultSource || ""
+                    root.audioSinks = d.sinks || []
+                    root.audioSources = d.sources || []
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
         id: sysStatsProc
-        command: ["sh", "-c",
-            'awk "/^cpu /{print \"CPU:\" ($2+$3+$4+$5+$6+$7+$8) \":\" ($5+$6); exit}" /proc/stat; ' +
-            'awk "/MemTotal:/{t=\\$2} /MemAvailable:/{a=\\$2} END{u=t-a; printf \"MEM:%d:%.1f:%.1f\\n\", u*100/t, u/1048576, t/1048576}" /proc/meminfo; ' +
-            'df -h / | awk "NR==2{print \"DISK:\" \\$3 \" / \" \\$2 \" (\" \\$5 \")\"}"; ' +
-            'command -v nvidia-smi >/dev/null && g=$(timeout 1 nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1 | tr -d " ") && [ -n "$g" ] && echo "GPU:$g" || true'
+        command: ["bash", "-c",
+            "read -r _ u n s id io irq sirq st _ < /proc/stat; " +
+            "printf 'CPU:%d:%d\\n' \"$((u+n+s+irq+sirq+st+id+io))\" \"$((id+io))\"; " +
+            "awk '/MemTotal:/{t=$2} /MemAvailable:/{a=$2} END{u=t-a; printf \"MEM:%d:%.1f:%.1f\\n\", u*100/t, u/1048576, t/1048576}' /proc/meminfo; " +
+            "df -h / | awk 'NR==2{printf \"DISK:%s / %s (%s)\\n\", $3, $2, $5}'; " +
+            "if command -v nvidia-smi >/dev/null 2>&1; then g=$(timeout 1 nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1 | tr -d ' '); [ -n \"$g\" ] && printf 'GPU:%s\\n' \"$g\"; fi"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -346,7 +387,8 @@ Scope {
                                         root.activeTab = modelData.id
                                         if (modelData.id === "network") root.scanWifi()
                                         else if (modelData.id === "bluetooth") root.scanBt()
-                                        else if (modelData.id === "system" && !sysStatsProc.running) sysStatsProc.running = true
+                                        else if (modelData.id === "audio") root.scanAudio()
+                                        else if (modelData.id === "system") { if (!sysStatsProc.running) sysStatsProc.running = true; sysInitTimer.restart() }
                                     }
                                 }
                             }
@@ -538,25 +580,69 @@ Scope {
 
                     // AUDIO TAB
                     ColumnLayout {
-                        visible: root.activeTab === "audio"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12
+                        visible: root.activeTab === "audio"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 8
                         Repeater {
                             model: [{ src: false, label: root.volMuted ? "󰖁  Output (Muted)" : "󰕾  Output", pct: root.volPct, muted: root.volMuted, col: Theme.primary }, { src: true, label: root.micMuted ? "󰍭  Microphone (Muted)" : "󰍬  Microphone", pct: root.micPct, muted: root.micMuted, col: Theme.secondary }]
                             delegate: Rectangle {
                                 required property var modelData
-                                Layout.fillWidth: true; Layout.preferredHeight: 96; radius: 14; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
+                                Layout.fillWidth: true; Layout.preferredHeight: 74; radius: 13; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
                                 ColumnLayout {
-                                    anchors { fill: parent; margins: 16 } spacing: 10
+                                    anchors { fill: parent; margins: 12 } spacing: 8
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Text { text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true }
-                                        Text { text: modelData.pct + "%"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim }
+                                        Text { text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.fg; Layout.fillWidth: true }
+                                        Text { text: modelData.pct + "%"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim }
                                         TogglePill { active: !modelData.muted; activeText: "ON"; inactiveText: "MUTE"; onToggled: root.runCmd("wpctl set-mute " + (modelData.src ? "@DEFAULT_AUDIO_SOURCE@" : "@DEFAULT_AUDIO_SINK@") + " toggle") }
                                     }
                                     SliderBar { value: modelData.pct; fillColor: modelData.muted ? Theme.fgDim : modelData.col; onMoved: (v) => root.setVol(modelData.src, v) }
                                 }
                             }
                         }
-                        Item { Layout.fillHeight: true }
+
+                        // Output & Input device pickers
+                        Flickable {
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            clip: true; contentHeight: devCol.implicitHeight
+                            ColumnLayout {
+                                id: devCol; width: parent.width; spacing: 6
+                                Text { text: "Output Devices"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.fgDim; Layout.topMargin: 2 }
+                                Repeater {
+                                    model: root.audioSinks
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool active: modelData.name === root.defaultSink
+                                        Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9
+                                        color: active ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.ccCardBg
+                                        border.width: 1; border.color: active ? Theme.primary : Theme.ccCardBorder
+                                        RowLayout {
+                                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 } spacing: 8
+                                            Text { text: active ? "󰕾" : "󰓃"; font.family: Theme.fontFamily; font.pixelSize: 13; color: active ? Theme.primary : Theme.fgDim }
+                                            Text { text: modelData.desc; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true }
+                                            Text { visible: active; text: "Active"; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.primary }
+                                        }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.runCmd("pactl set-default-sink '" + modelData.name.replace(/'/g, "'\\''") + "'") }
+                                    }
+                                }
+                                Text { text: "Input Devices"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.fgDim; Layout.topMargin: 4 }
+                                Repeater {
+                                    model: root.audioSources
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool active: modelData.name === root.defaultSource
+                                        Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9
+                                        color: active ? Qt.rgba(Theme.secondary.r, Theme.secondary.g, Theme.secondary.b, 0.22) : Theme.ccCardBg
+                                        border.width: 1; border.color: active ? Theme.secondary : Theme.ccCardBorder
+                                        RowLayout {
+                                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 } spacing: 8
+                                            Text { text: active ? "󰍬" : "󰍭"; font.family: Theme.fontFamily; font.pixelSize: 13; color: active ? Theme.secondary : Theme.fgDim }
+                                            Text { text: modelData.desc; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true }
+                                            Text { visible: active; text: "Active"; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.secondary }
+                                        }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.runCmd("pactl set-default-source '" + modelData.name.replace(/'/g, "'\\''") + "'") }
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // DISPLAY TAB
