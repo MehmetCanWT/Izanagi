@@ -82,15 +82,9 @@ hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Screenshots (HyprCapture with fallback to screenshot.sh)
-if hl.plugin.hyprcapture ~= nil then
-    hl.bind("Print",         hl.plugin.hyprcapture.open_editor)
-    hl.bind("SHIFT + Print", function() hl.plugin.hyprcapture.open("fullscreen") end)
-    hl.bind("ALT + Print",   hl.plugin.hyprcapture.record_toggle)
-else
-    hl.bind("Print",         hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh region"))
-    hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh full"))
-end
+-- Screenshots (grim + slurp + wl-copy)
+hl.bind("Print",         hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh region"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh full"))
 
 -- Audio & Brightness (with Quickshell OSD)
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ && qs ipc call osd showVolume"), { locked = true, repeating = true })

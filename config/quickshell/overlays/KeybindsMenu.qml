@@ -76,9 +76,6 @@ Scope {
         if (act.includes("e-1")) return "Previous Workspace"
         if (act.includes("screenshot.sh region")) return "Screenshot Region"
         if (act.includes("screenshot.sh full")) return "Screenshot Fullscreen"
-        if (act.includes("open_editor")) return "Screenshot Editor"
-        if (act.includes("open(fullscreen)")) return "Screenshot Fullscreen"
-        if (act.includes("record_toggle")) return "Record Toggle"
         if (act.includes("AUDIO_SINK") && act.includes("5%+")) return "Volume +5%"
         if (act.includes("AUDIO_SINK") && act.includes("5%-")) return "Volume -5%"
         if (act.includes("AUDIO_SINK") && act.includes("toggle")) return "Mute Speaker"
@@ -121,7 +118,6 @@ Scope {
                 .replace(/,\s*\{[^}]*\}\s*$/, "")
                 .replace(/^hl\.dsp\.exec_cmd\((.*)\)$/, "$1")
                 .replace(/^hl\.dsp\./, "")
-                .replace(/hl\.plugin\.hyprcapture\./, "hyprcapture: ")
                 .replace(/["']/g, "")
             if (rawAct.startsWith("function")) continue
             if (seenKeys[rawKey]) continue

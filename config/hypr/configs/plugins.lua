@@ -32,17 +32,6 @@ if hl.plugin.confined_floats ~= nil then
     })
 end
 
-if hl.plugin.hyprcapture ~= nil then
-    hl.config({
-        plugin = {
-            hyprcapture = {
-                screenshot_notification = false,
-                show_thumbnail          = false,
-            },
-        },
-    })
-end
-
 if hl.plugin.overview ~= nil then
     hl.config({
         plugin = {

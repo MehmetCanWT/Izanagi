@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Fallback screenshot script used only when the HyprCapture plugin is not loaded.
+# Screenshot helper using grim + slurp + wl-copy.
 if ! command -v grim >/dev/null 2>&1 || ! command -v slurp >/dev/null 2>&1; then
-    notify-send -u critical "Screenshot Failed" "HyprCapture is not loaded and grim/slurp are not installed."
+    notify-send -u critical "Screenshot Failed" "grim/slurp are not installed."
     exit 1
 fi
 
