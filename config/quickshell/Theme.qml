@@ -114,21 +114,21 @@ QtObject {
     readonly property color gameAccent: isDarkPalette ? "#4ade80" : "#15803d"
     readonly property var m3Spring: [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]
 
-    // Semantic aliases used across Bar & Control Center
-    readonly property color barBackground: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.95)
+    // Semantic aliases used across Bar & Control Center (solid surface for zero-seam bar merges)
+    readonly property color barBackground: surfaceContainer
     readonly property color barBorder: primary
     readonly property color capsuleBg: surfaceContainerHigh
-    // Control Center surface tokens (derived cleanly from active Dark/Light palette)
-    readonly property color ccPanelBg: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.97)
-    readonly property color ccPanelBorder: outlineVariant
+    // Control Center surface tokens (matched to barBackground for seamless merged menus)
+    readonly property color ccPanelBg: surfaceContainer
+    readonly property color ccPanelBorder: primary
     readonly property color ccRailBg: surfaceContainerLow
     readonly property color ccCardBg: surfaceContainerHigh
     readonly property color ccCardHoverBg: surfaceContainerHighest
     readonly property color ccCardBorder: outlineVariant
     readonly property color ccActiveBorder: primary
     readonly property color ccPrimaryTop: primary
-    readonly property color bg: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, 0.88)
-    readonly property color panelBackground: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, 0.97)
+    readonly property color bg: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, 0.94)
+    readonly property color panelBackground: surfaceContainer
     readonly property color panelHover: Qt.rgba(primary.r, primary.g, primary.b, 0.18)
     readonly property color panelAccent: c("panel_accent", "#f0b782")
     readonly property color panelBorder: Qt.rgba(panelAccent.r, panelAccent.g, panelAccent.b, 0.32)

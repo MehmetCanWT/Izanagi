@@ -5,12 +5,13 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import ".."
+import "../components"
 
 Scope {
     id: root
     property bool open: false
     property string activeTab: "home"
-    property int topOffset: Theme.barHeight + Theme.barMarginTop + 6
+    property int topOffset: Theme.barHeight + Theme.barMarginTop - 1
     property bool dndOn: false
     property var notifHistory: []
     property var notifRef: null
@@ -364,40 +365,41 @@ Scope {
 
         MouseArea { anchors.fill: parent; onClicked: root.open = false }
 
-        RectangularShadow {
-            anchors.fill: card
-            radius: card.radius
-            blur: 30
-            spread: 2
-            offset: Qt.vector2d(0, 8)
-            color: Qt.rgba(0, 0, 0, 0.58 * card.opacity)
-            transform: Translate { y: cardSlide.y }
-        }
-
-        Rectangle {
+        Item {
             id: card
             anchors.horizontalCenter: parent.horizontalCenter
             y: root.topOffset
-            width: 556
-            height: 432
-            radius: 18
-            color: Theme.ccPanelBg
-            border.width: 1
-            border.color: Theme.ccPanelBorder
+            width: 556 + 32
+            height: 433
             focus: root.open
             opacity: root.open ? 1.0 : 0.0
 
             transform: Translate {
                 id: cardSlide
-                y: root.open ? 0 : -12
-                Behavior on y { NumberAnimation { duration: root.open ? 220 : 140; easing.type: Easing.BezierSpline; easing.bezierCurve: root.m3Curve } }
+                y: root.open ? 0 : -10
+                Behavior on y { NumberAnimation { duration: root.open ? 200 : 130; easing.type: Easing.BezierSpline; easing.bezierCurve: root.m3Curve } }
             }
-            Behavior on opacity { NumberAnimation { duration: root.open ? 170 : 120; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: root.open ? 160 : 110; easing.type: Easing.OutCubic } }
 
             Keys.onEscapePressed: root.open = false
-            MouseArea { anchors.fill: parent; onClicked: (m) => m.accepted = true }
 
-            RowLayout {
+            BarMergeShape {
+                anchors.fill: parent
+                leftFillet: 16
+                rightFillet: 16
+                bottomRadius: 18
+                fillColor: Theme.ccPanelBg
+                borderColor: Theme.barBorder
+            }
+
+            Item {
+                x: 16
+                y: 1
+                width: 556
+                height: 432
+                MouseArea { anchors.fill: parent; onClicked: (m) => m.accepted = true }
+
+                RowLayout {
                 anchors { fill: parent; margins: 12 }
                 spacing: 12
 
@@ -496,6 +498,7 @@ Scope {
                         Layout.fillHeight: true
                     }
                 }
+            }
             }
         }
     }
