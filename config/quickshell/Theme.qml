@@ -81,28 +81,42 @@ QtObject {
     readonly property color outlineVariant: c("outline_variant", "#45475a")
     readonly property color error: c("error", "#f38ba8")
 
-    // Semantic aliases used across Bar & WallpaperPicker
-    readonly property color barBackground: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.78)
-    readonly property color barBorder: Qt.rgba(primary.r, primary.g, primary.b, 0.48)
-    readonly property color capsuleBg: Qt.rgba(surface.r, surface.g, surface.b, 0.52)
-    // Liquid Glass optical tokens (derived from active Matugen palette)
-    readonly property color glassBg: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.74)
-    readonly property color glassElevated: Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, 0.82)
-    readonly property color glassRim: Qt.rgba(1, 1, 1, 0.22)
-    readonly property color glassRimAccent: Qt.rgba(primary.r, primary.g, primary.b, 0.52)
-    readonly property color glassSheenTop: Qt.rgba(1, 1, 1, 0.14)
-    readonly property color glassSheenBot: Qt.rgba(primary.r, primary.g, primary.b, 0.08)
-    readonly property color glassPrimaryHi: Qt.lighter(primary, 1.12)
-    readonly property color gameAccent: "#6ee7b7"
+    // Adaptive Liquid Glass optical tokens (balanced for both dark & light Matugen palettes)
+    readonly property bool isDarkPalette: background.hslLightness < 0.5
+    readonly property color glassBg: isDarkPalette
+        ? Qt.rgba(Math.min(1, surfaceContainer.r * 1.35 + 0.06), Math.min(1, surfaceContainer.g * 1.35 + 0.06), Math.min(1, surfaceContainer.b * 1.35 + 0.08), 0.66)
+        : Qt.rgba(surfaceContainer.r * 0.94, surfaceContainer.g * 0.94, surfaceContainer.b * 0.96, 0.84)
+    readonly property color glassElevated: isDarkPalette
+        ? Qt.rgba(Math.min(1, surfaceContainerHigh.r * 1.28 + 0.08), Math.min(1, surfaceContainerHigh.g * 1.28 + 0.08), Math.min(1, surfaceContainerHigh.b * 1.28 + 0.10), 0.76)
+        : Qt.rgba(surfaceContainerHigh.r * 0.96, surfaceContainerHigh.g * 0.96, surfaceContainerHigh.b * 0.98, 0.90)
+    readonly property color glassRim: isDarkPalette ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(0.06, 0.09, 0.16, 0.22)
+    readonly property color glassRimAccent: isDarkPalette
+        ? Qt.rgba(primary.r, primary.g, primary.b, 0.62)
+        : Qt.rgba(primary.r * 0.82, primary.g * 0.82, primary.b * 0.82, 0.70)
+    readonly property color glassSheenTop: isDarkPalette ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.55)
+    readonly property color glassSheenBot: Qt.rgba(primary.r, primary.g, primary.b, isDarkPalette ? 0.10 : 0.08)
+    readonly property color glassTrackBg: isDarkPalette ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0.06, 0.09, 0.16, 0.14)
+    readonly property color glassWidgetBg: isDarkPalette
+        ? Qt.rgba(Math.min(1, surfaceContainer.r * 1.28 + 0.05), Math.min(1, surfaceContainer.g * 1.28 + 0.05), Math.min(1, surfaceContainer.b * 1.28 + 0.07), 0.60)
+        : Qt.rgba(surfaceContainer.r * 0.95, surfaceContainer.g * 0.95, surfaceContainer.b * 0.97, 0.80)
+    readonly property color glassPrimaryHi: isDarkPalette ? Qt.lighter(primary, 1.15) : Qt.darker(primary, 1.18)
+    readonly property color gameAccent: isDarkPalette ? "#6ee7b7" : "#059669"
     readonly property var m3Spring: [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]
+
+    // Semantic aliases used across Bar & Control Center
+    readonly property color barBackground: isDarkPalette
+        ? Qt.rgba(Math.min(1, surfaceContainer.r * 1.30 + 0.05), Math.min(1, surfaceContainer.g * 1.30 + 0.05), Math.min(1, surfaceContainer.b * 1.30 + 0.07), 0.72)
+        : Qt.rgba(surfaceContainer.r * 0.95, surfaceContainer.g * 0.95, surfaceContainer.b * 0.97, 0.86)
+    readonly property color barBorder: glassRimAccent
+    readonly property color capsuleBg: isDarkPalette ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0.06, 0.09, 0.16, 0.08)
     // Layered glass Control Center tokens (derived from active palette)
-    readonly property color ccPanelBg: Qt.rgba(surfaceContainer.r * 0.92, surfaceContainer.g * 0.92, surfaceContainer.b * 0.92, 0.88)
-    readonly property color ccPanelBorder: Qt.rgba(1, 1, 1, 0.20)
-    readonly property color ccRailBg: Qt.rgba(surface.r, surface.g, surface.b, 0.50)
-    readonly property color ccCardBg: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.72)
-    readonly property color ccCardHoverBg: Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, 0.90)
-    readonly property color ccCardBorder: Qt.rgba(fg.r, fg.g, fg.b, 0.22)
-    readonly property color ccActiveBorder: Qt.rgba(1, 1, 1, 0.30)
+    readonly property color ccPanelBg: glassBg
+    readonly property color ccPanelBorder: glassRim
+    readonly property color ccRailBg: isDarkPalette ? Qt.rgba(0, 0, 0, 0.26) : Qt.rgba(0.06, 0.09, 0.16, 0.07)
+    readonly property color ccCardBg: isDarkPalette ? Qt.rgba(surfaceContainer.r * 1.2, surfaceContainer.g * 1.2, surfaceContainer.b * 1.2, 0.56) : Qt.rgba(1, 1, 1, 0.58)
+    readonly property color ccCardHoverBg: glassElevated
+    readonly property color ccCardBorder: isDarkPalette ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(0.06, 0.09, 0.16, 0.16)
+    readonly property color ccActiveBorder: glassRim
     readonly property color ccPrimaryTop: Qt.lighter(primary, 1.07)
     readonly property color bg: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, 0.88)
     readonly property color panelBackground: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, 0.97)

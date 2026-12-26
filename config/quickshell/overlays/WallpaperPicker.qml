@@ -16,6 +16,9 @@ Scope {
     property var swatches: []
     property int seedIdx: 0
     property string focusRow: "cards" // "cards" | "dots" (W / S)
+    property string bgSrcA: ""
+    property string bgSrcB: ""
+    property int bgFront: 0 // 0 = A visible, 1 = B visible
 
     readonly property string currentPath: (wallpapers.length > 0 && carousel.currentIndex >= 0 && carousel.currentIndex < wallpapers.length)
         ? wallpapers[carousel.currentIndex] : ""
@@ -25,12 +28,27 @@ Scope {
             wallpapers = []
             swatches = []
             focusRow = "cards"
+            bgSrcA = ""
+            bgSrcB = ""
+            bgFront = 0
             Qt.callLater(gc)
         }
     }
 
     onCurrentPathChanged: {
-        if (open && currentPath.length > 0) swatchDebounce.restart()
+        if (!open || currentPath.length === 0) return
+        swatchDebounce.restart()
+        const url = "file://" + currentPath
+        if (bgSrcA === "" && bgSrcB === "") {
+            bgSrcA = url
+            bgFront = 0
+        } else if (bgFront === 0 && bgSrcA !== url) {
+            if (bgSrcB === url && bgImgB.status === Image.Ready) bgFront = 1
+            else bgSrcB = url
+        } else if (bgFront === 1 && bgSrcB !== url) {
+            if (bgSrcA === url && bgImgA.status === Image.Ready) bgFront = 0
+            else bgSrcA = url
+        }
     }
 
     IpcHandler {
@@ -146,28 +164,64 @@ Scope {
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        // Blurred live backdrop matching selected wallpaper
-        Image {
-            id: bgPreview
+        // Solid base behind crossfade so applied desktop wallpaper never flashes through
+        Rectangle {
             anchors.fill: parent
-            source: root.open && root.currentPath ? ("file://" + root.currentPath) : ""
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(480, 270)
-            asynchronous: true
-            cache: true
-            visible: false
+            color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.96 * stage.opacity)
         }
-        MultiEffect {
+
+        // Double-buffered blurred live backdrop (swaps only when new image is Ready)
+        Item {
+            id: bgBufA
             anchors.fill: parent
-            source: bgPreview
-            blurEnabled: true
-            blur: 0.72
-            blurMax: 40
-            opacity: stage.opacity * 0.86
+            opacity: (root.bgFront === 0 ? 1.0 : 0.0) * stage.opacity
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Image {
+                id: bgImgA
+                anchors.fill: parent
+                source: root.bgSrcA
+                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(480, 270)
+                asynchronous: true
+                cache: true
+                visible: false
+                onStatusChanged: if (status === Image.Ready && root.open && source.toString() === ("file://" + root.currentPath)) root.bgFront = 0
+            }
+            MultiEffect {
+                anchors.fill: parent
+                source: bgImgA
+                blurEnabled: true
+                blur: 0.72
+                blurMax: 36
+            }
+        }
+        Item {
+            id: bgBufB
+            anchors.fill: parent
+            opacity: (root.bgFront === 1 ? 1.0 : 0.0) * stage.opacity
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Image {
+                id: bgImgB
+                anchors.fill: parent
+                source: root.bgSrcB
+                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(480, 270)
+                asynchronous: true
+                cache: true
+                visible: false
+                onStatusChanged: if (status === Image.Ready && root.open && source.toString() === ("file://" + root.currentPath)) root.bgFront = 1
+            }
+            MultiEffect {
+                anchors.fill: parent
+                source: bgImgB
+                blurEnabled: true
+                blur: 0.72
+                blurMax: 36
+            }
         }
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0.02, 0.03, 0.06, 0.54 * stage.opacity)
+            color: Qt.rgba(0.02, 0.03, 0.06, 0.44 * stage.opacity)
         }
 
         MouseArea { anchors.fill: parent; onClicked: root.open = false }

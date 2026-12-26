@@ -139,15 +139,29 @@ Scope {
             bottom: 28
             right: 28
         }
-        implicitWidth: 300
-        implicitHeight: col.implicitHeight + 16
+        implicitWidth: 312
+        implicitHeight: col.implicitHeight + 24
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.exclusiveZone: -1
 
         Rectangle {
             anchors.fill: parent
-            color: "transparent"
+            radius: 22
+            color: Theme.glassWidgetBg
+            border.width: 1
+            border.color: Theme.glassRim
+            clip: true
+
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.glassSheenTop }
+                    GradientStop { position: 0.42; color: "transparent" }
+                    GradientStop { position: 1.0; color: Theme.glassSheenBot }
+                }
+            }
 
             ColumnLayout {
                 id: col
@@ -155,7 +169,7 @@ Scope {
                     left: parent.left
                     right: parent.right
                     top: parent.top
-                    margins: 6
+                    margins: 12
                 }
                 spacing: 12
 
@@ -194,9 +208,7 @@ Scope {
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.bold: isActive
-                            color: isActive ? "#ffffff" : "#d9ffffff"
-                            style: Text.Outline
-                            styleColor: "#bb000000"
+                            color: isActive ? Theme.fg : Theme.fgDim
                             opacity: dist === 0 ? 1.0 : (dist === 1 ? 0.62 : (dist === 2 ? 0.28 : 0.0))
                             scale: dist === 0 ? 1.06 : (dist === 1 ? 0.95 : 0.88)
 
@@ -299,9 +311,7 @@ Scope {
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
                         font.bold: true
-                        color: "#ffffff"
-                        style: Text.Outline
-                        styleColor: "#aa000000"
+                        color: Theme.fg
                         elide: Text.ElideRight
                     }
 
@@ -312,9 +322,7 @@ Scope {
                         text: root.artist
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
-                        color: "#e6ffffff"
-                        style: Text.Outline
-                        styleColor: "#aa000000"
+                        color: Theme.fgDim
                         elide: Text.ElideRight
                     }
                 }
@@ -331,16 +339,16 @@ Scope {
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width
-                            height: 5
+                            height: 6
                             radius: 3
-                            color: "#66000000"
+                            color: Theme.glassTrackBg
 
                             Rectangle {
                                 readonly property real ratio: root.lenSec > 0 ? Math.min(1, Math.max(0, root.posSec / root.lenSec)) : 0
                                 width: parent.width * ratio
                                 height: parent.height
                                 radius: 3
-                                color: Theme.accent
+                                color: Theme.glassPrimaryHi
                             }
                         }
 
@@ -358,18 +366,14 @@ Scope {
                             text: root.fmtTime(root.posSec)
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
-                            color: "#e6ffffff"
-                            style: Text.Outline
-                            styleColor: "#aa000000"
+                            color: Theme.fgDim
                             Layout.fillWidth: true
                         }
                         Text {
                             text: root.fmtTime(root.lenSec)
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
-                            color: "#e6ffffff"
-                            style: Text.Outline
-                            styleColor: "#aa000000"
+                            color: Theme.fgDim
                         }
                     }
                 }
@@ -381,13 +385,14 @@ Scope {
 
                     Rectangle {
                         Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 17
-                        color: "#55000000"
-                        Text { anchors.centerIn: parent; text: "󰒮"; font.family: Theme.fontFamily; font.pixelSize: 14; color: "#ffffff" }
-                        MouseArea { anchors.fill: parent; onClicked: root.mediaCmd("previous") }
+                        color: Theme.glassElevated
+                        border.width: 1; border.color: Theme.glassRim
+                        Text { anchors.centerIn: parent; text: "󰒮"; font.family: Theme.fontFamily; font.pixelSize: 14; color: Theme.fg }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.mediaCmd("previous") }
                     }
                     Rectangle {
                         Layout.preferredWidth: 42; Layout.preferredHeight: 42; radius: 21
-                        color: Theme.accent
+                        color: Theme.primary
                         Text {
                             anchors.centerIn: parent
                             text: root.status === "Playing" ? "󰏤" : "󰐊"
@@ -395,13 +400,14 @@ Scope {
                             font.pixelSize: 16
                             color: Theme.fgOnPrimary
                         }
-                        MouseArea { anchors.fill: parent; onClicked: root.mediaCmd("play-pause") }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.mediaCmd("play-pause") }
                     }
                     Rectangle {
                         Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 17
-                        color: "#55000000"
-                        Text { anchors.centerIn: parent; text: "󰒭"; font.family: Theme.fontFamily; font.pixelSize: 14; color: "#ffffff" }
-                        MouseArea { anchors.fill: parent; onClicked: root.mediaCmd("next") }
+                        color: Theme.glassElevated
+                        border.width: 1; border.color: Theme.glassRim
+                        Text { anchors.centerIn: parent; text: "󰒭"; font.family: Theme.fontFamily; font.pixelSize: 14; color: Theme.fg }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.mediaCmd("next") }
                     }
                 }
             }

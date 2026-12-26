@@ -67,9 +67,9 @@ Rectangle {
         }
     }
 
-    implicitHeight: 26
-    implicitWidth: Math.min(390, Math.max(120, contentRow.implicitWidth + 22))
-    radius: 13
+    implicitHeight: 28
+    implicitWidth: Math.min(540, Math.max(136, contentRow.implicitWidth + 30))
+    radius: 14
     color: gameMode ? Qt.rgba(0.04, 0.10, 0.08, 0.88) : Theme.glassElevated
     border.width: 1
     border.color: gameMode ? Qt.rgba(0.43, 0.91, 0.72, 0.56) : (hasMedia ? Theme.glassRimAccent : Theme.glassRim)
@@ -113,36 +113,49 @@ Rectangle {
         // State 2: Native MPRIS Media Island
         RowLayout {
             visible: island.hasMedia
-            spacing: 7
+            spacing: 10
 
             ClippingRectangle {
-                Layout.preferredWidth: 18
-                Layout.preferredHeight: 18
-                radius: 5
+                Layout.preferredWidth: 20
+                Layout.preferredHeight: 20
+                radius: 6
                 color: Theme.surfaceContainerHigh
                 visible: island.player && (island.player.trackArtUrl || "").length > 0
                 Image {
                     anchors.fill: parent
                     source: (island.player && island.player.trackArtUrl) ? island.player.trackArtUrl : ""
                     fillMode: Image.PreserveAspectCrop
-                    sourceSize: Qt.size(24, 24)
+                    sourceSize: Qt.size(28, 28)
                     asynchronous: true
                     cache: true
                 }
             }
 
-            Text {
-                text: island.player ? (island.player.trackTitle || "") : ""
-                font.family: Theme.fontFamily
-                font.pixelSize: 12
-                font.weight: Font.Medium
-                color: Theme.fg
-                elide: Text.ElideRight
-                Layout.maximumWidth: 165
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: island.openMedia()
+            RowLayout {
+                spacing: 6
+                Layout.maximumWidth: 280
+                Text {
+                    text: island.player ? (island.player.trackTitle || "") : ""
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    color: Theme.fg
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 185
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: island.openMedia()
+                    }
+                }
+                Text {
+                    visible: island.player && (island.player.trackArtist || "").length > 0
+                    text: island.player ? ("· " + (island.player.trackArtist || "")) : ""
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 11
+                    color: Theme.fgDim
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 110
                 }
             }
 
