@@ -25,6 +25,7 @@ PanelWindow {
     property bool micActive: false
     property bool pendingFastRefresh: false
     property var controlCenter: null
+    property var localSendMenu: null
 
     function tabForTarget(target) {
         const map = {
@@ -221,6 +222,37 @@ PanelWindow {
             }
 
             BarTray { anchorWindow: bar; Layout.alignment: Qt.AlignVCenter }
+
+            BarSlot {
+                id: lsSlot
+                hPad: 4
+                Layout.alignment: Qt.AlignVCenter
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        Quickshell.execDetached(["localsend"])
+                    } else if (bar.localSendMenu) {
+                        const pos = lsSlot.mapToItem(bar.contentItem, lsSlot.width / 2, 0).x
+                        bar.localSendMenu.toggleMenu(pos)
+                    }
+                }
+                Item {
+                    width: 18; height: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒊"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 14
+                        color: (bar.localSendMenu && bar.localSendMenu.running) ? Theme.fg : Theme.fgDim
+                    }
+                    Rectangle {
+                        visible: bar.localSendMenu && bar.localSendMenu.running
+                        anchors { bottom: parent.bottom; right: parent.right; bottomMargin: 1; rightMargin: 0 }
+                        width: 5; height: 5; radius: 3
+                        color: Theme.gameAccent
+                    }
+                }
+            }
 
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter

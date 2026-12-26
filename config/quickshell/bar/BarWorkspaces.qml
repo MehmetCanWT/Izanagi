@@ -5,7 +5,7 @@ import ".."
 
 Row {
     id: workspaces
-    spacing: 5
+    spacing: 4
 
     Repeater {
         model: Hyprland.workspaces
@@ -13,9 +13,9 @@ Row {
             required property var modelData
             readonly property bool isActive: Hyprland.focusedWorkspace?.id === modelData.id
             visible: modelData.id > 0
-            width: isActive ? 40 : 20
-            height: 20
-            radius: 10
+            width: isActive ? 28 : 16
+            height: 16
+            radius: 8
             color: isActive ? Theme.primary : Theme.secondary
 
             Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -25,7 +25,7 @@ Row {
                 anchors.centerIn: parent
                 text: modelData.id
                 font.family: Theme.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: 10
                 font.weight: isActive ? Font.DemiBold : Font.Medium
                 color: isActive ? Theme.fgOnPrimary : Theme.fgOnSecondary
                 Behavior on color { ColorAnimation { duration: 130 } }

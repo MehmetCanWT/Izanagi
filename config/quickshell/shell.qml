@@ -18,7 +18,7 @@ ShellRoot {
                     return true
                 }
             }
-            const menus = [cc, notif]
+            const menus = [cc, notif, localSendMenu]
             for (let i = 0; i < menus.length; i++) {
                 if (menus[i] && menus[i].closeMenu()) return true
             }
@@ -32,7 +32,9 @@ ShellRoot {
         notifCount: notif.history.length
         wakeLockOn: cc.caffeineOn
         controlCenter: cc
+        localSendMenu: localSendMenu
     }
+    LocalSendMenu { id: localSendMenu }
     ControlCenter {
         id: cc
         dndOn: notif.dnd
