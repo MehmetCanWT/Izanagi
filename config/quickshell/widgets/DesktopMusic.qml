@@ -96,8 +96,8 @@ Scope {
     Process {
         id: mediaProc
         command: [
-            "sh", "-c",
-            "playerctl -p '" + root.allowedPlayers + "' metadata --format '{{status}}\\t{{title}}\\t{{artist}}\\t{{sonata:motionArtUrl}}\\t{{mpris:artUrl}}\\t{{position}}\\t{{mpris:length}}' 2>/dev/null || true"
+            "playerctl", "-p", root.allowedPlayers, "metadata", "--format",
+            "{{status}}\t{{title}}\t{{artist}}\t{{sonata:motionArtUrl}}\t{{mpris:artUrl}}\t{{position}}\t{{mpris:length}}"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
