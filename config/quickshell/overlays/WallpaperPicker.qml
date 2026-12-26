@@ -12,6 +12,8 @@ Scope {
     id: root
     property bool open: false
     property var wallpapers: []
+    property var aspectMap: ({})
+    property var portraitMap: ({})
     property string activeWallpaper: ""
     property var swatches: []
     property int seedIdx: 0
@@ -26,6 +28,8 @@ Scope {
     onOpenChanged: {
         if (!open) {
             wallpapers = []
+            aspectMap = ({})
+            portraitMap = ({})
             swatches = []
             focusRow = "cards"
             bgSrcA = ""
@@ -134,16 +138,40 @@ Scope {
             "[ -z \"$cur\" ] && cur=$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' \"$HOME/.config/hypr/hyprpaper.conf\" 2>/dev/null | head -n1); " +
             "cur=${cur/#\\~/$HOME}; " +
             "printf 'ACTIVE:%s\\n' \"$cur\"; " +
-            "find \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort"
+            "if command -v vipsheader >/dev/null 2>&1; then " +
+            "  find \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort | xargs -r -d '\\n' vipsheader 2>/dev/null; " +
+            "else " +
+            "  find \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort; " +
+            "fi"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = this.text.split("\n").map(s => s.trim()).filter(s => s.length > 0)
                 const list = []
+                const pmap = ({})
+                const amap = ({})
                 for (let i = 0; i < raw.length; i++) {
-                    if (raw[i].startsWith("ACTIVE:")) root.activeWallpaper = raw[i].slice(7).trim()
-                    else list.push(raw[i])
+                    const line = raw[i]
+                    if (line.startsWith("ACTIVE:")) {
+                        root.activeWallpaper = line.slice(7).trim()
+                        continue
+                    }
+                    const m = line.match(/^(.+?):\s+(\d+)x(\d+)\s/)
+                    if (m) {
+                        const p = m[1].trim()
+                        const w = parseInt(m[2], 10)
+                        const h = parseInt(m[3], 10)
+                        list.push(p)
+                        if (w > 0 && h > 0) {
+                            amap[p] = w / h
+                            if ((w * 100) < (h * 115)) pmap[p] = true
+                        }
+                    } else {
+                        list.push(line)
+                    }
                 }
+                root.aspectMap = amap
+                root.portraitMap = pmap
                 root.wallpapers = list
                 if (list.length > 0) {
                     const idx = root.activeWallpaper ? list.indexOf(root.activeWallpaper) : -1
@@ -171,9 +199,10 @@ Scope {
             color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.96 * stage.opacity)
         }
 
-        // Double-buffered blurred live backdrop (swaps only when new image is Ready)
+        // Double-buffered blurred live backdrop (portrait shows full uncropped preview over ambient blur)
         Item {
             id: bgBufA
+            readonly property bool isP: !!(root.portraitMap[root.bgSrcA.replace(/^file:\/\//, "")])
             anchors.fill: parent
             opacity: (root.bgFront === 0 ? 1.0 : 0.0) * stage.opacity
             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -195,9 +224,20 @@ Scope {
                 blur: 0.72
                 blurMax: 36
             }
+            Image {
+                visible: bgBufA.isP
+                anchors.fill: parent
+                source: bgBufA.isP ? root.bgSrcA : ""
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(720, 1080)
+                asynchronous: true
+                cache: true
+                opacity: 0.42
+            }
         }
         Item {
             id: bgBufB
+            readonly property bool isP: !!(root.portraitMap[root.bgSrcB.replace(/^file:\/\//, "")])
             anchors.fill: parent
             opacity: (root.bgFront === 1 ? 1.0 : 0.0) * stage.opacity
             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -218,6 +258,16 @@ Scope {
                 blurEnabled: true
                 blur: 0.72
                 blurMax: 36
+            }
+            Image {
+                visible: bgBufB.isP
+                anchors.fill: parent
+                source: bgBufB.isP ? root.bgSrcB : ""
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(720, 1080)
+                asynchronous: true
+                cache: true
+                opacity: 0.42
             }
         }
         Rectangle {
@@ -295,6 +345,9 @@ Scope {
                         required property string modelData
                         required property int index
                         readonly property bool isCurrent: PathView.isCurrentItem
+                        readonly property bool isPortrait: !!(root.portraitMap[modelData])
+                        readonly property real aspect: root.aspectMap[modelData] || (600 / 360)
+                        readonly property real cardW: isPortrait ? Math.max(200, Math.min(600, Math.round(360 * aspect))) : 600
                         readonly property bool ringFocused: isCurrent && root.focusRow === "cards"
 
                         width: 600
@@ -315,21 +368,24 @@ Scope {
 
                         ClippingRectangle {
                             id: cardClip
-                            anchors.fill: parent
+                            anchors.centerIn: parent
+                            width: parent.cardW
+                            height: 360
                             radius: 20
                             color: Theme.surfaceContainerLowest
+
                             Image {
                                 anchors.fill: parent
                                 source: root.open ? ("file://" + modelData) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: true
-                                sourceSize: Qt.size(640, 384)
+                                sourceSize: isPortrait ? Qt.size(480, 720) : Qt.size(640, 384)
                             }
                         }
 
                         Rectangle {
-                            anchors.fill: parent
+                            anchors.fill: cardClip
                             radius: 20
                             color: "transparent"
                             border.width: ringFocused ? 2 : 1
@@ -338,7 +394,7 @@ Scope {
                         }
 
                         MouseArea {
-                            anchors.fill: parent
+                            anchors.fill: cardClip
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 root.focusRow = "cards"
