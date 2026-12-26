@@ -211,17 +211,6 @@ Scope {
             }
             Behavior on opacity { NumberAnimation { duration: root.open ? 160 : 110; easing.type: Easing.OutCubic } }
 
-            // Liquid Glass specular sheen overlay
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassSheenTop }
-                    GradientStop { position: 0.32; color: "transparent" }
-                    GradientStop { position: 1.0; color: Theme.glassSheenBot }
-                }
-            }
-
             MouseArea { anchors.fill: parent; onClicked: (m) => m.accepted = true }
 
             ColumnLayout {

@@ -139,29 +139,15 @@ Scope {
             bottom: 28
             right: 28
         }
-        implicitWidth: 312
-        implicitHeight: col.implicitHeight + 24
+        implicitWidth: 300
+        implicitHeight: col.implicitHeight + 16
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.exclusiveZone: -1
 
         Rectangle {
             anchors.fill: parent
-            radius: 22
-            color: Theme.glassWidgetBg
-            border.width: 1
-            border.color: Theme.glassRim
-            clip: true
-
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassSheenTop }
-                    GradientStop { position: 0.42; color: "transparent" }
-                    GradientStop { position: 1.0; color: Theme.glassSheenBot }
-                }
-            }
+            color: "transparent"
 
             ColumnLayout {
                 id: col
@@ -169,7 +155,7 @@ Scope {
                     left: parent.left
                     right: parent.right
                     top: parent.top
-                    margins: 12
+                    margins: 6
                 }
                 spacing: 12
 
@@ -208,7 +194,9 @@ Scope {
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.bold: isActive
-                            color: isActive ? Theme.fg : Theme.fgDim
+                            color: isActive ? (Theme.isDarkPalette ? "#ffffff" : Theme.fg) : (Theme.isDarkPalette ? "#d9ffffff" : Theme.fgDim)
+                            style: Text.Outline
+                            styleColor: Theme.isDarkPalette ? "#bb000000" : "#66ffffff"
                             opacity: dist === 0 ? 1.0 : (dist === 1 ? 0.62 : (dist === 2 ? 0.28 : 0.0))
                             scale: dist === 0 ? 1.06 : (dist === 1 ? 0.95 : 0.88)
 
@@ -311,7 +299,9 @@ Scope {
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
                         font.bold: true
-                        color: Theme.fg
+                        color: Theme.isDarkPalette ? "#ffffff" : Theme.fg
+                        style: Text.Outline
+                        styleColor: Theme.isDarkPalette ? "#aa000000" : "#66ffffff"
                         elide: Text.ElideRight
                     }
 
@@ -322,7 +312,9 @@ Scope {
                         text: root.artist
                         font.family: Theme.fontFamily
                         font.pixelSize: 12
-                        color: Theme.fgDim
+                        color: Theme.isDarkPalette ? "#e6ffffff" : Theme.fgDim
+                        style: Text.Outline
+                        styleColor: Theme.isDarkPalette ? "#aa000000" : "#66ffffff"
                         elide: Text.ElideRight
                     }
                 }

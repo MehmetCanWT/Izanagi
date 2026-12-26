@@ -215,17 +215,6 @@ PanelWindow {
         border.color: Theme.barBorder
         clip: true
 
-        // Subtle Liquid Glass top sheen overlay (keeps Rectangle.color intact)
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.09) }
-                GradientStop { position: 0.42; color: "transparent" }
-                GradientStop { position: 1.0; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.05) }
-            }
-        }
-
         BarIsland {
             anchors.centerIn: parent
             z: 2

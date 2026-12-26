@@ -70,20 +70,12 @@ Rectangle {
     implicitHeight: 28
     implicitWidth: Math.min(540, Math.max(136, contentRow.implicitWidth + 30))
     radius: 14
-    color: gameMode ? Qt.rgba(0.04, 0.10, 0.08, 0.88) : Theme.glassElevated
+    color: gameMode
+        ? (Theme.isDarkPalette ? Qt.rgba(0.06, 0.14, 0.10, 0.96) : Qt.rgba(0.86, 0.98, 0.91, 0.96))
+        : Theme.surfaceContainerHigh
     border.width: 1
-    border.color: gameMode ? Qt.rgba(0.43, 0.91, 0.72, 0.56) : (hasMedia ? Theme.glassRimAccent : Theme.glassRim)
+    border.color: gameMode ? Theme.gameAccent : (hasMedia ? Theme.primary : Theme.outlineVariant)
     clip: true
-
-    Rectangle {
-        anchors.fill: parent
-        radius: parent.radius
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: island.gameMode ? Qt.rgba(0.43, 0.91, 0.72, 0.15) : Theme.glassSheenTop }
-            GradientStop { position: 0.5; color: "transparent" }
-            GradientStop { position: 1.0; color: island.gameMode ? Qt.rgba(0.02, 0.06, 0.05, 0.08) : Theme.glassSheenBot }
-        }
-    }
 
     Behavior on implicitWidth {
         NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.m3Spring }

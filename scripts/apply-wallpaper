@@ -114,5 +114,14 @@ if command -v matugen >/dev/null 2>&1; then
             -m "$mode" \
             --contrast "$contrast" \
             --resize-filter nearest >/dev/null 2>&1 || true
+        if command -v gsettings >/dev/null 2>&1; then
+            if [ "$mode" = "light" ]; then
+                gsettings set org.gnome.desktop.interface color-scheme "prefer-light" >/dev/null 2>&1 || true
+                gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3" >/dev/null 2>&1 || true
+            else
+                gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" >/dev/null 2>&1 || true
+                gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark" >/dev/null 2>&1 || true
+            fi
+        fi
     ' _ "$wp" "$seed" "$scheme" "$contrast" "$mode" </dev/null >/dev/null 2>&1
 fi

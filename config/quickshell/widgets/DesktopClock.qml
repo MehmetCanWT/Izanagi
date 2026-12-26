@@ -13,60 +13,41 @@ Scope {
     PanelWindow {
         anchors { top: true; left: true }
         margins { top: 52; left: 28 }
-        implicitWidth: card.implicitWidth
-        implicitHeight: card.implicitHeight
+        implicitWidth: col.implicitWidth
+        implicitHeight: col.implicitHeight
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.exclusiveZone: -1
 
-        Rectangle {
-            id: card
-            implicitWidth: col.implicitWidth + 36
-            implicitHeight: col.implicitHeight + 24
-            radius: 22
-            color: Theme.glassWidgetBg
-            border.width: 1
-            border.color: Theme.glassRim
-            clip: true
+        ColumnLayout {
+            id: col
+            spacing: 2
 
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassSheenTop }
-                    GradientStop { position: 0.48; color: "transparent" }
-                    GradientStop { position: 1.0; color: Theme.glassSheenBot }
-                }
+            Text {
+                text: Qt.formatDateTime(clock.date, "HH:mm")
+                font.family: Theme.fontFamily
+                font.pixelSize: 64
+                font.bold: true
+                color: Theme.isDarkPalette ? "#ffffff" : Theme.fg
+                style: Text.Outline
+                styleColor: Theme.isDarkPalette ? "#66000000" : "#55ffffff"
             }
 
-            ColumnLayout {
-                id: col
-                anchors.centerIn: parent
-                spacing: 4
-
-                Text {
-                    text: Qt.formatDateTime(clock.date, "HH:mm")
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 56
-                    font.bold: true
-                    color: Theme.fg
+            RowLayout {
+                spacing: 8
+                Rectangle {
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 3
+                    radius: 2
+                    color: Theme.primary
                 }
-
-                RowLayout {
-                    spacing: 8
-                    Rectangle {
-                        Layout.preferredWidth: 22
-                        Layout.preferredHeight: 3
-                        radius: 2
-                        color: Theme.glassPrimaryHi
-                    }
-                    Text {
-                        text: Qt.formatDateTime(clock.date, "dddd, dd MMMM")
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                        color: Theme.fgDim
-                    }
+                Text {
+                    text: Qt.formatDateTime(clock.date, "dddd, dd MMMM")
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 15
+                    color: Theme.primary
+                    style: Text.Outline
+                    styleColor: Theme.isDarkPalette ? "#88000000" : "#66ffffff"
                 }
             }
         }

@@ -325,16 +325,6 @@ Scope {
                                 cache: true
                                 sourceSize: Qt.size(640, 384)
                             }
-                            // Subtle optical sheen across card edge
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 20
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.16) }
-                                    GradientStop { position: 0.36; color: "transparent" }
-                                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.14) }
-                                }
-                            }
                         }
 
                         Rectangle {
@@ -342,7 +332,7 @@ Scope {
                             radius: 20
                             color: "transparent"
                             border.width: ringFocused ? 2 : 1
-                            border.color: ringFocused ? Theme.glassPrimaryHi : Qt.rgba(1, 1, 1, 0.24)
+                            border.color: ringFocused ? Theme.primary : Theme.outlineVariant
                             Behavior on border.color { ColorAnimation { duration: 150 } }
                         }
 
@@ -367,16 +357,7 @@ Scope {
                     radius: 24
                     color: Theme.glassElevated
                     border.width: 1
-                    border.color: root.focusRow === "dots" ? Theme.glassRimAccent : Theme.glassRim
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 24
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: Theme.glassSheenTop }
-                            GradientStop { position: 1.0; color: Theme.glassSheenBot }
-                        }
-                    }
+                    border.color: root.focusRow === "dots" ? Theme.primary : Theme.outlineVariant
 
                     RowLayout {
                         id: dockRow

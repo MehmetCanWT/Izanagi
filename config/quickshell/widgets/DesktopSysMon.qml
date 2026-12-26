@@ -129,29 +129,15 @@ Scope {
             bottom: 28
             left: 28
         }
-        implicitWidth: 262
-        implicitHeight: col.implicitHeight + 24
+        implicitWidth: 250
+        implicitHeight: col.implicitHeight + 12
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.exclusiveZone: -1
 
         Rectangle {
             anchors.fill: parent
-            radius: 20
-            color: Theme.glassWidgetBg
-            border.width: 1
-            border.color: Theme.glassRim
-            clip: true
-
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassSheenTop }
-                    GradientStop { position: 0.45; color: "transparent" }
-                    GradientStop { position: 1.0; color: Theme.glassSheenBot }
-                }
-            }
+            color: "transparent"
 
             ColumnLayout {
                 id: col
@@ -159,30 +145,32 @@ Scope {
                     left: parent.left
                     right: parent.right
                     top: parent.top
-                    margins: 12
+                    margins: 6
                 }
-                spacing: 10
+                spacing: 8
 
                 // CPU
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: 3
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
-                        Text { text: "  CPU"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim; Layout.fillWidth: true }
-                        Text { text: root.cpuPct + "%"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.fg }
+                        Text { text: "  CPU"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.isDarkPalette ? "#e6ffffff" : Theme.fg; style: Text.Outline; styleColor: Theme.isDarkPalette ? "#aa000000" : "#55ffffff"; Layout.fillWidth: true }
+                        Text { text: root.cpuPct + "%"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.isDarkPalette ? "#ffffff" : Theme.fg; style: Text.Outline; styleColor: Theme.isDarkPalette ? "#aa000000" : "#55ffffff" }
                         Text {
                             visible: root.cpuTempC > 0
                             text: root.cpuTempC + "°C"
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.bold: true
-                            color: root.cpuTempC >= 85 ? Theme.error : Theme.glassPrimaryHi
+                            color: root.cpuTempC >= 85 ? Theme.error : Theme.primary
+                            style: Text.Outline
+                            styleColor: Theme.isDarkPalette ? "#aa000000" : "#55ffffff"
                         }
                     }
                     Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 6; radius: 3; color: Theme.glassTrackBg
+                        Layout.fillWidth: true; Layout.preferredHeight: 5; radius: 3; color: Theme.glassTrackBg
                         Rectangle {
                             width: parent.width * (Math.min(100, root.cpuPct) / 100)
                             height: parent.height; radius: 3; color: Theme.primary
@@ -195,17 +183,19 @@ Scope {
                 ColumnLayout {
                     visible: root.gpuState !== "none"
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: 3
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
-                        Text { text: "󰢮  GPU"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim; Layout.fillWidth: true }
+                        Text { text: "󰢮  GPU"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.isDarkPalette ? "#e6ffffff" : Theme.fg; style: Text.Outline; styleColor: Theme.isDarkPalette ? "#aa000000" : "#55ffffff"; Layout.fillWidth: true }
                         Text {
                             text: root.gpuState === "idle" ? "Sleep" : (root.gpuPct + "%")
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.bold: true
-                            color: root.gpuState === "idle" ? Theme.fgDim : Theme.fg
+                            color: root.gpuState === "idle" ? Theme.fgDim : (Theme.isDarkPalette ? "#ffffff" : Theme.fg)
+                            style: Text.Outline
+                            styleColor: Theme.isDarkPalette ? "#aa000000" : "#55ffffff"
                         }
                         Text {
                             visible: root.gpuState === "active" && root.gpuTempC > 0
@@ -214,10 +204,12 @@ Scope {
                             font.pixelSize: 12
                             font.bold: true
                             color: root.gpuTempC >= 85 ? Theme.error : Theme.secondary
+                            style: Text.Outline
+                            styleColor: Theme.isDarkPalette ? "#aa000000" : "#55ffffff"
                         }
                     }
                     Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 6; radius: 3; color: Theme.glassTrackBg
+                        Layout.fillWidth: true; Layout.preferredHeight: 5; radius: 3; color: Theme.glassTrackBg
                         Rectangle {
                             width: parent.width * (Math.min(100, root.gpuState === "idle" ? 0 : root.gpuPct) / 100)
                             height: parent.height; radius: 3; color: Theme.secondary
@@ -229,14 +221,14 @@ Scope {
                 // RAM
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: 3
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "  RAM"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim; Layout.fillWidth: true }
-                        Text { text: root.ramText + " (" + root.ramPct + "%)"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.fg }
+                        Text { text: "  RAM"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.isDarkPalette ? "#e6ffffff" : Theme.fg; style: Text.Outline; styleColor: Theme.isDarkPalette ? "#aa000000" : "#55ffffff"; Layout.fillWidth: true }
+                        Text { text: root.ramText + " (" + root.ramPct + "%)"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.isDarkPalette ? "#ffffff" : Theme.fg; style: Text.Outline; styleColor: Theme.isDarkPalette ? "#aa000000" : "#55ffffff" }
                     }
                     Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 6; radius: 3; color: Theme.glassTrackBg
+                        Layout.fillWidth: true; Layout.preferredHeight: 5; radius: 3; color: Theme.glassTrackBg
                         Rectangle {
                             width: parent.width * (Math.min(100, root.ramPct) / 100)
                             height: parent.height; radius: 3; color: Theme.tertiary
