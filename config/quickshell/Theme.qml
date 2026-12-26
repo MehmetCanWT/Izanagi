@@ -82,12 +82,22 @@ QtObject {
     readonly property color error: c("error", "#f38ba8")
 
     // Semantic aliases used across Bar & WallpaperPicker
-    readonly property color barBackground: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.90)
-    readonly property color barBorder: primary
-    readonly property color capsuleBg: Qt.rgba(surface.r, surface.g, surface.b, 0.62)
+    readonly property color barBackground: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.78)
+    readonly property color barBorder: Qt.rgba(primary.r, primary.g, primary.b, 0.48)
+    readonly property color capsuleBg: Qt.rgba(surface.r, surface.g, surface.b, 0.52)
+    // Liquid Glass optical tokens (derived from active Matugen palette)
+    readonly property color glassBg: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.74)
+    readonly property color glassElevated: Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, 0.82)
+    readonly property color glassRim: Qt.rgba(1, 1, 1, 0.22)
+    readonly property color glassRimAccent: Qt.rgba(primary.r, primary.g, primary.b, 0.52)
+    readonly property color glassSheenTop: Qt.rgba(1, 1, 1, 0.14)
+    readonly property color glassSheenBot: Qt.rgba(primary.r, primary.g, primary.b, 0.08)
+    readonly property color glassPrimaryHi: Qt.lighter(primary, 1.12)
+    readonly property color gameAccent: "#6ee7b7"
+    readonly property var m3Spring: [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]
     // Layered glass Control Center tokens (derived from active palette)
-    readonly property color ccPanelBg: Qt.rgba(surfaceContainer.r * 0.92, surfaceContainer.g * 0.92, surfaceContainer.b * 0.92, 0.94)
-    readonly property color ccPanelBorder: Qt.rgba(fg.r, fg.g, fg.b, 0.16)
+    readonly property color ccPanelBg: Qt.rgba(surfaceContainer.r * 0.92, surfaceContainer.g * 0.92, surfaceContainer.b * 0.92, 0.88)
+    readonly property color ccPanelBorder: Qt.rgba(1, 1, 1, 0.20)
     readonly property color ccRailBg: Qt.rgba(surface.r, surface.g, surface.b, 0.50)
     readonly property color ccCardBg: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.72)
     readonly property color ccCardHoverBg: Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, 0.90)

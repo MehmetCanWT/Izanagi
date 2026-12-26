@@ -24,6 +24,8 @@ local function apply(on)
         },
         misc = { vrr = on and 2 or base.vrr },
     })
+    local f = io.open("/tmp/izanagi-gamemode", "w")
+    if f then f:write(on and "1\n" or "0\n"); f:close() end
     hl.notification.create({ text = on and "Game Mode ON" or "Game Mode OFF", timeout = 2000 })
 end
 

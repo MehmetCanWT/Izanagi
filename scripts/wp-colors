@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+wp="${1:-}"
+if [ -z "$wp" ]; then
+    wp="$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' "$HOME/.config/hypr/hyprpaper.conf" 2>/dev/null | head -n1 || true)"
+    wp="${wp/#\~/$HOME}"
+fi
+[ -n "$wp" ] && [ -f "$wp" ] || { printf '[]\n'; exit 0; }
+wp="$(readlink -f "$wp")"
+
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/izanagi/wp-thumbs"
+mkdir -p "$cache_dir"
+key="$(printf "%s:%s" "$wp" "$(stat -c %Y "$wp" 2>/dev/null || echo 0)" | sha256sum | cut -d" " -f1)"
+thumb="$cache_dir/$key.png"
+if [ ! -f "$thumb" ]; then
+    if command -v vipsthumbnail >/dev/null 2>&1; then
+        vipsthumbnail -s 256x256 "$wp" -o "$thumb" >/dev/null 2>&1 || rm -f "$thumb"
+    elif command -v magick >/dev/null 2>&1; then
+        magick "$wp" -thumbnail 256x256 "$thumb" >/dev/null 2>&1 || rm -f "$thumb"
+    fi
+fi
+
+src="$([ -f "$thumb" ] && printf "%s" "$thumb" || printf "%s" "$wp")"
+matugen image "$src" --show-source-colors --dry-run --resize-filter nearest 2>/dev/null \
+    | awk '/^#[0-9a-fA-F]{6}$/{print}' \
+    | head -n 5 \
+    | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))'

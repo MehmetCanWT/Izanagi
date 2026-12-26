@@ -1,12 +1,83 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-wp="${1:-}"
-[ -n "$wp" ] && [ -f "$wp" ] || { printf 'Usage: %s /path/to/wallpaper\n' "$0" >&2; exit 2; }
-wp="$(readlink -f "$wp")"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/izanagi"
+state_file="$state_dir/palette.json"
+mkdir -p "$state_dir" "$HOME/.config/hypr"
 
-mkdir -p "$HOME/.config/hypr"
-cat > "$HOME/.config/hypr/hyprpaper.conf" <<EOF
+wp=""
+retheme=0
+seed=""
+scheme=""
+contrast=""
+mode=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --retheme) retheme=1; shift ;;
+        --seed) seed="${2:-}"; shift 2 ;;
+        --scheme) scheme="${2:-}"; shift 2 ;;
+        --contrast) contrast="${2:-}"; shift 2 ;;
+        --mode) mode="${2:-}"; shift 2 ;;
+        --) shift; [ $# -gt 0 ] && wp="$1"; break ;;
+        -*) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
+        *) wp="$1"; shift ;;
+    esac
+done
+
+# Load persisted palette prefs as defaults
+read -r cur_wp cur_seed cur_scheme cur_contrast cur_mode < <(
+    python3 - "$state_file" <<'PY' 2>/dev/null || printf -- '-\t0\tscheme-smart\t0.0\tdark\n'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    d = {}
+print(
+    d.get("wallpaper") or "-",
+    d.get("seed", 0),
+    d.get("scheme") or "scheme-smart",
+    d.get("contrast", 0.0),
+    d.get("mode") or "dark",
+    sep="\t",
+)
+PY
+)
+[ "$cur_wp" = "-" ] && cur_wp=""
+
+if [ "$retheme" -eq 1 ] && [ -z "$wp" ]; then
+    wp="$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' "$HOME/.config/hypr/hyprpaper.conf" 2>/dev/null | head -n1 || true)"
+    wp="${wp/#\~/$HOME}"
+    [ -z "$wp" ] && wp="$cur_wp"
+fi
+
+[ -n "$wp" ] && [ -f "$wp" ] || { printf 'Usage: %s /path/to/wallpaper [--seed N] [--scheme NAME] [--contrast VAL] [--mode MODE]\n' "$0" >&2; exit 2; }
+wp="$(readlink -f "$wp")"
+seed="${seed:-${cur_seed:-0}}"
+scheme="${scheme:-${cur_scheme:-scheme-smart}}"
+contrast="${contrast:-${cur_contrast:-0.0}}"
+mode="${mode:-${cur_mode:-dark}}"
+
+# Persist current state atomically
+python3 - "$state_file" "$wp" "$seed" "$scheme" "$contrast" "$mode" <<'PY'
+import json, os, sys
+path, wp, seed, scheme, contrast, mode = sys.argv[1:7]
+data = {
+    "wallpaper": wp,
+    "seed": int(seed),
+    "scheme": scheme,
+    "contrast": round(float(contrast), 2),
+    "mode": mode,
+}
+tmp = path + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(data, f, indent=2)
+os.replace(tmp, path)
+PY
+
+# Apply wallpaper immediately unless retheme-only
+if [ "$retheme" -eq 0 ]; then
+    cat > "$HOME/.config/hypr/hyprpaper.conf" <<EOF
 splash = false
 ipc = true
 
@@ -16,16 +87,15 @@ wallpaper {
     fit_mode = cover
 }
 EOF
-
-# Apply wallpaper immediately (non-blocking)
-if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
-    hyprctl hyprpaper wallpaper ",$wp,cover" >/dev/null 2>&1 || true
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+        hyprctl hyprpaper wallpaper ",$wp,cover" >/dev/null 2>&1 || true
+    fi
 fi
 
-# Extract colors in background using a persistent cached thumbnail (zero /tmp churn)
+# Extract colors in background using persistent 256px thumbnail cache
 if command -v matugen >/dev/null 2>&1; then
     setsid -f bash -c '
-        wp="$1"
+        wp="$1"; seed="$2"; scheme="$3"; contrast="$4"; mode="$5"
         cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/izanagi/wp-thumbs"
         mkdir -p "$cache_dir"
         key="$(printf "%s:%s" "$wp" "$(stat -c %Y "$wp" 2>/dev/null || echo 0)" | sha256sum | cut -d" " -f1)"
@@ -37,7 +107,12 @@ if command -v matugen >/dev/null 2>&1; then
                 magick "$wp" -thumbnail 256x256 "$thumb" >/dev/null 2>&1 || rm -f "$thumb"
             fi
         fi
-        matugen image "$([ -f "$thumb" ] && printf "%s" "$thumb" || printf "%s" "$wp")" \
-            --source-color-index 0 --resize-filter nearest >/dev/null 2>&1 || true
-    ' _ "$wp" </dev/null >/dev/null 2>&1
+        src="$([ -f "$thumb" ] && printf "%s" "$thumb" || printf "%s" "$wp")"
+        matugen image "$src" \
+            --source-color-index "$seed" \
+            -t "$scheme" \
+            -m "$mode" \
+            --contrast "$contrast" \
+            --resize-filter nearest >/dev/null 2>&1 || true
+    ' _ "$wp" "$seed" "$scheme" "$contrast" "$mode" </dev/null >/dev/null 2>&1
 fi

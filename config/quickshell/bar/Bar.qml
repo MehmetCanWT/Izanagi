@@ -215,31 +215,37 @@ PanelWindow {
         border.color: Theme.barBorder
         clip: true
 
-        BarTaskbar {
+        // Subtle Liquid Glass top sheen overlay (keeps Rectangle.color intact)
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.09) }
+                GradientStop { position: 0.42; color: "transparent" }
+                GradientStop { position: 1.0; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.05) }
+            }
+        }
+
+        BarIsland {
             anchors.centerIn: parent
             z: 2
-            maxWidth: 280
-            windows: bar.focusedWorkspaceWindows(bar.wsRev, Hyprland.toplevels.values)
+            clockText: bar.timeLocale.toString(clock.date, "HH:mm  ddd dd")
+            onOpenCalendar: bar.togglePopup("calendar")
+            onOpenMedia: bar.togglePopup("home")
+            onOpenSystem: bar.togglePopup("system")
         }
 
         RowLayout {
-            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
             spacing: 8
 
-            BarSlot {
-                hPad: 4
-                Layout.alignment: Qt.AlignVCenter
-                onClicked: bar.togglePopup("calendar")
-                Text {
-                    text: bar.timeLocale.toString(clock.date, "ddd dd MMM  HH:mm")
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 13
-                    color: Theme.fg
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-
             BarWorkspaces { Layout.alignment: Qt.AlignVCenter }
+
+            BarTaskbar {
+                Layout.alignment: Qt.AlignVCenter
+                maxWidth: 260
+                windows: bar.focusedWorkspaceWindows(bar.wsRev, Hyprland.toplevels.values)
+            }
 
             Item { Layout.fillWidth: true }
 

@@ -4,83 +4,107 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 import ".."
 
+// Pure visual, zero-text, zero-category Wallpaper Selector controlled via WASD / arrows
 Scope {
     id: root
     property bool open: false
-    property bool searchOpen: false
-    property var allWallpapers: []
-    property var filteredWallpapers: []
-    property string searchQuery: ""
+    property var wallpapers: []
     property string activeWallpaper: ""
+    property var swatches: []
+    property int seedIdx: 0
+    property string focusRow: "cards" // "cards" | "dots" (W / S)
+
+    readonly property string currentPath: (wallpapers.length > 0 && carousel.currentIndex >= 0 && carousel.currentIndex < wallpapers.length)
+        ? wallpapers[carousel.currentIndex] : ""
 
     onOpenChanged: {
         if (!open) {
-            searchOpen = false
-            searchQuery = ""
-            allWallpapers = []
-            filteredWallpapers = []
+            wallpapers = []
+            swatches = []
+            focusRow = "cards"
             Qt.callLater(gc)
         }
+    }
+
+    onCurrentPathChanged: {
+        if (open && currentPath.length > 0) swatchDebounce.restart()
     }
 
     IpcHandler {
         target: "wallpaper"
         function toggle(): void {
             if (!root.open) {
-                root.searchOpen = false
-                root.searchQuery = ""
-                root.refresh()
+                root.focusRow = "cards"
+                root.seedIdx = 0
+                scanProc.running = true
                 root.open = true
             } else {
                 root.open = false
             }
         }
         function closeIfOpen(): bool {
-            if (root.open) {
-                root.open = false
-                return true
-            }
+            if (root.open) { root.open = false; return true }
             return false
-        }
-    }
-
-    function refresh() {
-        scanProc.running = true
-    }
-
-    function applyFilter() {
-        const q = searchQuery.trim().toLowerCase()
-        if (q === "") {
-            filteredWallpapers = allWallpapers
-        } else {
-            filteredWallpapers = allWallpapers.filter(p => p.toLowerCase().includes(q))
-        }
-        if (filteredWallpapers.length > 0) {
-            const idx = root.activeWallpaper ? filteredWallpapers.indexOf(root.activeWallpaper) : -1
-            carousel.currentIndex = idx >= 0 ? idx : 0
         }
     }
 
     function applyWallpaper(path) {
         if (!path) return
-        applyProc.command = [Quickshell.env("HOME") + "/.local/bin/apply-wallpaper", path]
+        applyProc.command = [
+            Quickshell.env("HOME") + "/.local/bin/apply-wallpaper",
+            path,
+            "--seed", String(root.seedIdx)
+        ]
         applyProc.running = true
         root.open = false
     }
 
-    function stepNext() {
-        if (filteredWallpapers.length > 0) carousel.incrementCurrentIndex()
+    function stepHorizontal(delta) {
+        if (root.focusRow === "dots") {
+            if (root.swatches.length > 0) {
+                root.seedIdx = (root.seedIdx + delta + root.swatches.length) % root.swatches.length
+            }
+            return
+        }
+        if (root.wallpapers.length > 0) {
+            if (delta > 0) carousel.incrementCurrentIndex()
+            else carousel.decrementCurrentIndex()
+        }
     }
 
-    function stepPrev() {
-        if (filteredWallpapers.length > 0) carousel.decrementCurrentIndex()
+    function randomize() {
+        if (root.wallpapers.length <= 1) return
+        let next = Math.floor(Math.random() * root.wallpapers.length)
+        if (next === carousel.currentIndex) next = (next + 1) % root.wallpapers.length
+        carousel.currentIndex = next
     }
 
-    function applyCurrent() {
-        if (filteredWallpapers.length > 0 && carousel.currentIndex >= 0 && carousel.currentIndex < filteredWallpapers.length) {
-            applyWallpaper(filteredWallpapers[carousel.currentIndex])
+    Timer {
+        id: swatchDebounce
+        interval: 90
+        repeat: false
+        onTriggered: {
+            if (!root.open || !root.currentPath) return
+            swatchProc.command = [Quickshell.env("HOME") + "/.local/bin/wp-colors", root.currentPath]
+            swatchProc.running = true
+        }
+    }
+
+    Process {
+        id: swatchProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const arr = JSON.parse(this.text.trim())
+                    if (Array.isArray(arr)) {
+                        root.swatches = arr
+                        if (root.seedIdx >= arr.length) root.seedIdx = 0
+                    }
+                } catch (e) {}
+            }
         }
     }
 
@@ -96,134 +120,119 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = this.text.split("\n").map(s => s.trim()).filter(s => s.length > 0)
-                const lines = []
+                const list = []
                 for (let i = 0; i < raw.length; i++) {
-                    if (raw[i].startsWith("ACTIVE:")) {
-                        root.activeWallpaper = raw[i].slice(7).trim()
-                    } else {
-                        lines.push(raw[i])
-                    }
+                    if (raw[i].startsWith("ACTIVE:")) root.activeWallpaper = raw[i].slice(7).trim()
+                    else list.push(raw[i])
                 }
-                root.allWallpapers = lines
-                root.applyFilter()
+                root.wallpapers = list
+                if (list.length > 0) {
+                    const idx = root.activeWallpaper ? list.indexOf(root.activeWallpaper) : -1
+                    carousel.currentIndex = idx >= 0 ? idx : 0
+                    swatchDebounce.restart()
+                }
             }
         }
     }
 
-    Process {
-        id: applyProc
-    }
+    Process { id: applyProc }
 
     PanelWindow {
         id: win
-        visible: root.open
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-        color: "#66000000"
+        visible: root.open || stage.opacity > 0.01
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        MouseArea {
+        // Blurred live backdrop matching selected wallpaper
+        Image {
+            id: bgPreview
             anchors.fill: parent
-            onClicked: root.open = false
+            source: root.open && root.currentPath ? ("file://" + root.currentPath) : ""
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(480, 270)
+            asynchronous: true
+            cache: true
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: bgPreview
+            blurEnabled: true
+            blur: 0.72
+            blurMax: 40
+            opacity: stage.opacity * 0.86
+        }
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0.02, 0.03, 0.06, 0.54 * stage.opacity)
         }
 
-        Rectangle {
-            id: container
-            anchors.centerIn: parent
-            width: Math.min(parent.width - 32, 1760)
-            height: root.searchOpen ? 480 : 440
-            radius: 16
-            color: "transparent"
-            border.width: 0
-            focus: root.open
+        MouseArea { anchors.fill: parent; onClicked: root.open = false }
 
-            Behavior on height {
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-            }
+        Item {
+            id: stage
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 36, 1680)
+            height: 490
+            focus: root.open
+            opacity: root.open ? 1.0 : 0.0
+
+            Behavior on opacity { NumberAnimation { duration: root.open ? 180 : 120; easing.type: Easing.OutCubic } }
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: (mouse) => mouse.accepted = true
-                onWheel: (wheel) => {
-                    if (wheel.angleDelta.y < 0 || wheel.angleDelta.x < 0) {
-                        root.stepNext()
-                    } else if (wheel.angleDelta.y > 0 || wheel.angleDelta.x > 0) {
-                        root.stepPrev()
-                    }
-                }
+                onClicked: (m) => m.accepted = true
+                onWheel: (w) => root.stepHorizontal((w.angleDelta.y < 0 || w.angleDelta.x < 0) ? 1 : -1)
             }
 
-            Keys.onPressed: (event) => {
-                if (event.key === Qt.Key_Escape) {
-                    root.open = false
-                    event.accepted = true
-                } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_D) {
-                    root.stepNext()
-                    event.accepted = true
-                } else if (event.key === Qt.Key_Left || event.key === Qt.Key_H || event.key === Qt.Key_A) {
-                    root.stepPrev()
-                    event.accepted = true
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                    root.applyCurrent()
-                    event.accepted = true
-                } else if (event.key === Qt.Key_Slash || event.key === Qt.Key_Colon) {
-                    root.searchOpen = true
-                    searchInput.forceActiveFocus()
-                    event.accepted = true
+            Keys.onPressed: (e) => {
+                if (e.key === Qt.Key_Escape) { root.open = false; e.accepted = true }
+                else if (e.key === Qt.Key_A || e.key === Qt.Key_Left || e.key === Qt.Key_H) { root.stepHorizontal(-1); e.accepted = true }
+                else if (e.key === Qt.Key_D || e.key === Qt.Key_Right || e.key === Qt.Key_L) { root.stepHorizontal(1); e.accepted = true }
+                else if (e.key === Qt.Key_W || e.key === Qt.Key_Up) { root.focusRow = "cards"; e.accepted = true }
+                else if (e.key === Qt.Key_S || e.key === Qt.Key_Down) { root.focusRow = "dots"; e.accepted = true }
+                else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
+                    if (root.currentPath) root.applyWallpaper(root.currentPath)
+                    e.accepted = true
                 }
             }
 
             ColumnLayout {
-                anchors {
-                    fill: parent
-                    leftMargin: 12
-                    rightMargin: 12
-                    topMargin: 12
-                    bottomMargin: 12
-                }
-                spacing: 10
+                anchors.fill: parent
+                spacing: 26
 
-                // Tear-free infinite GPU-scaled carousel
+                // Pure image carousel (zero text)
                 PathView {
                     id: carousel
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: false
-                    model: root.filteredWallpapers
-                    pathItemCount: Math.min(5, Math.max(1, root.filteredWallpapers.length))
+                    model: root.wallpapers
+                    pathItemCount: Math.min(5, Math.max(1, root.wallpapers.length))
                     preferredHighlightBegin: 0.5
                     preferredHighlightEnd: 0.5
                     highlightRangeMode: PathView.StrictlyEnforceRange
-                    highlightMoveDuration: 220
+                    highlightMoveDuration: 230
                     snapMode: PathView.SnapToItem
                     cacheItemCount: 2
 
                     path: Path {
-                        startX: 200
-                        startY: carousel.height / 2
+                        startX: 220; startY: carousel.height / 2
                         PathAttribute { name: "cardScale"; value: 0.62 }
-                        PathAttribute { name: "cardOpacity"; value: 0.65 }
+                        PathAttribute { name: "cardOpacity"; value: 0.58 }
                         PathAttribute { name: "cardZ"; value: 1 }
 
-                        PathLine {
-                            x: carousel.width / 2
-                            y: carousel.height / 2
-                        }
+                        PathLine { x: carousel.width / 2; y: carousel.height / 2 }
                         PathAttribute { name: "cardScale"; value: 1.0 }
                         PathAttribute { name: "cardOpacity"; value: 1.0 }
                         PathAttribute { name: "cardZ"; value: 20 }
 
-                        PathLine {
-                            x: carousel.width - 200
-                            y: carousel.height / 2
-                        }
+                        PathLine { x: carousel.width - 220; y: carousel.height / 2 }
                         PathAttribute { name: "cardScale"; value: 0.62 }
-                        PathAttribute { name: "cardOpacity"; value: 0.65 }
+                        PathAttribute { name: "cardOpacity"; value: 0.58 }
                         PathAttribute { name: "cardZ"; value: 1 }
                     }
 
@@ -231,6 +240,7 @@ Scope {
                         required property string modelData
                         required property int index
                         readonly property bool isCurrent: PathView.isCurrentItem
+                        readonly property bool ringFocused: isCurrent && root.focusRow === "cards"
 
                         width: 600
                         height: 360
@@ -238,86 +248,150 @@ Scope {
                         opacity: PathView.cardOpacity ?? 1.0
                         z: PathView.cardZ ?? 1
 
-                        Image {
-                            id: wpImg
+                        RectangularShadow {
+                            visible: isCurrent
+                            anchors.fill: cardClip
+                            radius: 20
+                            blur: 36
+                            spread: 2
+                            offset: Qt.vector2d(0, 12)
+                            color: Qt.rgba(0, 0, 0, 0.65)
+                        }
+
+                        ClippingRectangle {
+                            id: cardClip
                             anchors.fill: parent
-                            source: root.open ? ("file://" + modelData) : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                            visible: false
-                            sourceSize: Qt.size(640, 384)
+                            radius: 20
+                            color: Theme.surfaceContainerLowest
+                            Image {
+                                anchors.fill: parent
+                                source: root.open ? ("file://" + modelData) : ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: true
+                                sourceSize: Qt.size(640, 384)
+                            }
+                            // Subtle optical sheen across card edge
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 20
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.16) }
+                                    GradientStop { position: 0.36; color: "transparent" }
+                                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.14) }
+                                }
+                            }
                         }
 
                         Rectangle {
-                            id: wpMask
                             anchors.fill: parent
-                            radius: 16
-                            visible: false
-                            layer.enabled: true
-                        }
-
-                        MultiEffect {
-                            anchors.fill: parent
-                            source: wpImg
-                            maskEnabled: true
-                            maskSource: wpMask
-                        }
-
-                        Rectangle {
-                            anchors.fill: parent
+                            radius: 20
                             color: "transparent"
-                            radius: 16
-                            border.width: isCurrent ? 2 : 1
-                            border.color: isCurrent ? Theme.accent : "#33ffffff"
+                            border.width: ringFocused ? 2 : 1
+                            border.color: ringFocused ? Theme.glassPrimaryHi : Qt.rgba(1, 1, 1, 0.24)
+                            Behavior on border.color { ColorAnimation { duration: 150 } }
                         }
 
                         MouseArea {
                             anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (isCurrent) {
-                                    root.applyWallpaper(modelData)
-                                } else {
-                                    carousel.currentIndex = index
-                                }
+                                root.focusRow = "cards"
+                                if (isCurrent) root.applyWallpaper(modelData)
+                                else carousel.currentIndex = index
                             }
                             onDoubleClicked: root.applyWallpaper(modelData)
                         }
                     }
                 }
 
-                // Minimal bottom search bar (only visible when '/' or ':' pressed)
+                // Pure icon + swatch dock (strictly zero text)
                 Rectangle {
-                    visible: root.searchOpen
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 30
-                    radius: 8
-                    color: "#1c1c26"
+                    Layout.alignment: Qt.AlignHCenter
+                    implicitWidth: dockRow.implicitWidth + 28
+                    implicitHeight: 48
+                    radius: 24
+                    color: Theme.glassElevated
                     border.width: 1
-                    border.color: Theme.accentAlt
+                    border.color: root.focusRow === "dots" ? Theme.glassRimAccent : Theme.glassRim
 
-                    TextInput {
-                        id: searchInput
-                        anchors {
-                            fill: parent
-                            leftMargin: 10
-                            rightMargin: 10
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 24
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Theme.glassSheenTop }
+                            GradientStop { position: 1.0; color: Theme.glassSheenBot }
                         }
-                        verticalAlignment: TextInput.AlignVCenter
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        color: Theme.text
-                        clip: true
-                        onTextChanged: {
-                            root.searchQuery = text
-                            root.applyFilter()
+                    }
+
+                    RowLayout {
+                        id: dockRow
+                        anchors.centerIn: parent
+                        spacing: 12
+
+                        Row {
+                            spacing: 10
+                            Repeater {
+                                model: root.swatches
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    required property int index
+                                    readonly property bool sel: root.seedIdx === index
+                                    readonly property bool dotFocus: sel && root.focusRow === "dots"
+                                    width: sel ? 22 : 16
+                                    height: sel ? 22 : 16
+                                    radius: width / 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: modelData
+                                    border.width: dotFocus ? 3 : (sel ? 2 : 1)
+                                    border.color: sel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.28)
+                                    Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                    Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.focusRow = "dots"
+                                            root.seedIdx = index
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        Keys.onEscapePressed: {
-                            text = ""
-                            root.searchOpen = false
-                            container.forceActiveFocus()
+
+                        Rectangle {
+                            visible: root.swatches.length > 0
+                            Layout.preferredWidth: 1; Layout.preferredHeight: 20
+                            color: Qt.rgba(1, 1, 1, 0.22)
                         }
-                        Keys.onReturnPressed: root.applyCurrent()
+
+                        Rectangle {
+                            Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
+                            color: diceMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰒝"
+                                font.family: Theme.fontFamily; font.pixelSize: 16; color: Theme.fg
+                            }
+                            MouseArea {
+                                id: diceMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: root.randomize()
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 17
+                            color: Theme.primary
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰄬"
+                                font.family: Theme.fontFamily; font.pixelSize: 16; color: Theme.fgOnPrimary
+                            }
+                            MouseArea {
+                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                onClicked: if (root.currentPath) root.applyWallpaper(root.currentPath)
+                            }
+                        }
                     }
                 }
             }

@@ -67,6 +67,7 @@ Scope {
         { id: "power", title: "Power", icon: "󰓅", file: "PowerTab.qml" },
         { id: "audio", title: "Audio", icon: "󰕾", file: "AudioTab.qml" },
         { id: "display", title: "Display", icon: "󰍹", file: "DisplayTab.qml" },
+        { id: "palette", title: "Palette", icon: "󰏘", file: "PaletteTab.qml" },
         { id: "system", title: "System", icon: "󰘚", file: "SystemTab.qml" },
         { id: "network", title: "WiFi", icon: "󰤨", file: "NetworkTab.qml" },
         { id: "bluetooth", title: "Bluetooth", icon: "󰂯", file: "BluetoothTab.qml" },
