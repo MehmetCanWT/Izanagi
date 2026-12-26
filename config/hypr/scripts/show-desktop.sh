@@ -18,9 +18,9 @@ read -r mode batch < <(
                 "none"
             end
         end'
-)
+) || mode="none"
 
-[ "$mode" = "none" ] && exit 0
+[ -z "$mode" ] || [ "$mode" = "none" ] || [ -z "${batch:-}" ] && exit 0
 hyprctl --batch "$batch" >/dev/null
 
 if [ "$mode" = "hide" ]; then

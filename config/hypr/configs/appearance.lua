@@ -8,6 +8,8 @@ IZ_BASE_LOOK = {
     inactive_opacity = 0.95,
     blur_enabled     = true,
     shadow_enabled   = true,
+    allow_tearing    = true,
+    vrr              = 2,
 }
 
 hl.config({
@@ -22,7 +24,7 @@ hl.config({
         },
 
         resize_on_border = true,
-        allow_tearing    = true,
+        allow_tearing    = IZ_BASE_LOOK.allow_tearing,
         layout           = "dwindle",
 
         snap = {
@@ -68,7 +70,7 @@ hl.config({
         enable_anr_dialog         = false,
         focus_on_activate         = true,
         on_focus_under_fullscreen = 2,
-        vrr                       = 2, -- fullscreen-only Adaptive Sync (eDP-1 is vrrCapable)
+        vrr                       = IZ_BASE_LOOK.vrr, -- fullscreen-only Adaptive Sync (eDP-1 is vrrCapable)
     },
 
     layers = {
