@@ -75,20 +75,57 @@ with open(tmp, "w") as f:
 os.replace(tmp, path)
 PY
 
-# Apply wallpaper immediately unless retheme-only
+# Apply wallpaper immediately (auto-frame portrait/square images with blurred ambient backdrop)
 if [ "$retheme" -eq 0 ]; then
+    display_wp="$wp"
+    mw=1920; mh=1080
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+        read -r mw mh < <(hyprctl monitors -j 2>/dev/null | python3 -c '
+import json,sys
+try:
+    ms=json.load(sys.stdin)
+    m=next((x for x in ms if x.get("focused")), ms[0])
+    print(int(m["width"]), int(m["height"]))
+except Exception:
+    print(1920, 1080)
+')
+    fi
+    iw=0; ih=0
+    if command -v vipsheader >/dev/null 2>&1; then
+        iw="$(vipsheader -f width "$wp" 2>/dev/null || echo 0)"
+        ih="$(vipsheader -f height "$wp" 2>/dev/null || echo 0)"
+    elif command -v magick >/dev/null 2>&1; then
+        read -r iw ih < <(magick identify -format '%w %h' "$wp" 2>/dev/null || echo "0 0")
+    fi
+    # Portrait or near-square (ratio < 1.15): compose uncropped over blurred ambient fill
+    if [ "${iw:-0}" -gt 0 ] && [ "${ih:-0}" -gt 0 ] && [ $((iw * 100)) -lt $((ih * 115)) ] && command -v magick >/dev/null 2>&1; then
+        frame_dir="${XDG_CACHE_HOME:-$HOME/.cache}/izanagi/wp-framed"
+        mkdir -p "$frame_dir"
+        fkey="$(printf "%s:%s:%sx%s" "$wp" "$(stat -c %Y "$wp" 2>/dev/null || echo 0)" "$mw" "$mh" | sha256sum | cut -d" " -f1)"
+        framed="$frame_dir/$fkey.jpg"
+        if [ ! -f "$framed" ]; then
+            magick \
+                \( "$wp" -auto-orient -resize "${mw}x${mh}^" -gravity center -extent "${mw}x${mh}" \
+                   -resize 240x135\! -blur 0x8 -resize "${mw}x${mh}\!" -modulate 66,112,100 \) \
+                \( "$wp" -auto-orient -resize "${mw}x${mh}" \
+                   \( +clone -background black -shadow 55x24+0+0 \) +swap -background none -layers merge +repage \) \
+                -gravity center -composite -quality 92 "$framed" >/dev/null 2>&1 || rm -f "$framed"
+        fi
+        [ -f "$framed" ] && display_wp="$framed"
+    fi
+
     cat > "$HOME/.config/hypr/hyprpaper.conf" <<EOF
 splash = false
 ipc = true
 
 wallpaper {
     monitor =
-    path = $wp
+    path = $display_wp
     fit_mode = cover
 }
 EOF
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
-        hyprctl hyprpaper wallpaper ",$wp,cover" >/dev/null 2>&1 || true
+        hyprctl hyprpaper wallpaper ",$display_wp,cover" >/dev/null 2>&1 || true
     fi
 fi
 

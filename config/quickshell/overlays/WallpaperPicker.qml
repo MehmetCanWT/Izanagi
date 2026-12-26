@@ -130,7 +130,8 @@ Scope {
         id: scanProc
         command: [
             "sh", "-c",
-            "cur=$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' \"$HOME/.config/hypr/hyprpaper.conf\" 2>/dev/null | head -n1); " +
+            "cur=$(python3 -c 'import json,os; p=os.path.expanduser(\"~/.local/state/izanagi/palette.json\"); print(json.load(open(p)).get(\"wallpaper\",\"\"))' 2>/dev/null || true); " +
+            "[ -z \"$cur\" ] && cur=$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' \"$HOME/.config/hypr/hyprpaper.conf\" 2>/dev/null | head -n1); " +
             "cur=${cur/#\\~/$HOME}; " +
             "printf 'ACTIVE:%s\\n' \"$cur\"; " +
             "find \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort"
