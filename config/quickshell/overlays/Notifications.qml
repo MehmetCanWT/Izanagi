@@ -15,6 +15,49 @@ Scope {
     property bool historyOpen: false
     property real anchorX: -1
     property var history: []
+    property bool gameMode: false
+    property int heldCount: 0
+    property string gameSummaryText: ""
+
+    // Grouped view of notification history by appName
+    readonly property var groupedHistory: {
+        const order = []
+        const map = ({})
+        for (let i = 0; i < history.length; i++) {
+            const h = history[i]
+            const key = h.appName || "Notification"
+            if (!map[key]) {
+                map[key] = { appName: key, summary: h.summary, body: h.body, time: h.time, count: 1 }
+                order.push(key)
+            } else {
+                map[key].count++
+            }
+        }
+        return order.map(k => map[k])
+    }
+
+    FileView {
+        path: "/tmp/izanagi-gamemode"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            const nowOn = text().trim() === "1"
+            if (root.gameMode && !nowOn && root.heldCount > 0) {
+                root.gameSummaryText = root.heldCount + (root.heldCount === 1 ? " notification" : " notifications") + " received while gaming"
+                root.heldCount = 0
+                summaryTimer.restart()
+            }
+            root.gameMode = nowOn
+        }
+    }
+
+    Timer {
+        id: summaryTimer
+        interval: 4500
+        repeat: false
+        onTriggered: root.gameSummaryText = ""
+    }
 
     onHistoryOpenChanged: {
         if (!historyOpen) Qt.callLater(gc)
@@ -53,7 +96,44 @@ Scope {
             if (next.length > 30) next.length = 30
             root.history = next
 
-            if (!root.dnd) n.tracked = true
+            if (root.dnd) return
+            if (root.gameMode && n.urgency !== NotificationUrgency.Critical) {
+                root.heldCount++
+                return
+            }
+            n.tracked = true
+        }
+    }
+
+    // Compact summary toast when leaving Game Mode with held notifications
+    PanelWindow {
+        visible: root.gameSummaryText.length > 0 && !root.dnd
+        anchors { top: true; right: true }
+        margins { top: Theme.barHeight + Theme.barMarginTop + 8; right: 10 }
+        implicitWidth: 320
+        implicitHeight: 52
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 14
+            color: Theme.ccPanelBg
+            border.width: 1
+            border.color: Theme.primary
+            RowLayout {
+                anchors { fill: parent; leftMargin: 14; rightMargin: 12 }
+                spacing: 8
+                Text { text: "󰂜"; font.family: Theme.fontFamily; font.pixelSize: 15; color: Theme.primary }
+                Text {
+                    Layout.fillWidth: true
+                    text: root.gameSummaryText
+                    font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.fg
+                    elide: Text.ElideRight
+                }
+            }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.gameSummaryText = "" }
         }
     }
 
@@ -223,7 +303,7 @@ Scope {
                 font.family: Theme.fontFamily
                 font.pixelSize: 14
                 font.bold: true
-                color: "#ffffff"
+                color: Theme.fg
             }
 
             Rectangle {
@@ -239,7 +319,7 @@ Scope {
                     font.family: Theme.fontFamily
                     font.pixelSize: 11
                     font.bold: root.dnd
-                    color: root.dnd ? Theme.fgOnPrimary : "#ffffff"
+                    color: root.dnd ? Theme.fgOnPrimary : Theme.fg
                 }
 
                 MouseArea {
@@ -284,12 +364,12 @@ Scope {
         }
 
         ListView {
-            visible: root.history.length > 0
+            visible: root.groupedHistory.length > 0
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(390, contentHeight)
             clip: true
             spacing: 6
-            model: root.history
+            model: root.groupedHistory
 
             delegate: Rectangle {
                 required property var modelData
@@ -305,14 +385,31 @@ Scope {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        spacing: 6
                         Text {
                             Layout.fillWidth: true
                             text: modelData.summary
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
                             font.bold: true
-                            color: "#ffffff"
+                            color: Theme.fg
                             elide: Text.ElideRight
+                        }
+                        Rectangle {
+                            visible: modelData.count > 1
+                            Layout.preferredWidth: cntTxt.implicitWidth + 10
+                            Layout.preferredHeight: 16
+                            radius: 8
+                            color: Theme.primary
+                            Text {
+                                id: cntTxt
+                                anchors.centerIn: parent
+                                text: "×" + modelData.count
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: Theme.fgOnPrimary
+                            }
                         }
                         Text {
                             text: modelData.appName + " · " + modelData.time

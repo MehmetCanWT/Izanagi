@@ -7,83 +7,70 @@
 ```text
 Izanagi/
 ├── config/
-│   ├── fontconfig/   # 0xProto Nerd Font defaults
-│   ├── ghostty/      # Ghostty terminal (Matugen config-file = ?theme.ghostty)
-│   ├── gtk-3.0/      # GTK 3 settings + Matugen colors.css (breeze-dark icons)
-│   ├── gtk-4.0/      # GTK 4 / libadwaita settings + Matugen colors.css
-│   ├── hypr/         # Hyprland Lua modules, hyprlock (Matugen), hypridle, scripts
-│   ├── matugen/      # Dynamic M3 palette templates (Quickshell, Hyprland, Hyprlock, Ghostty, GTK, Luciole)
-│   ├── nbfc/         # Acer Nitro AN515-57 fan curve (DMI-guarded in install.sh)
-│   ├── quickshell/   # Top bar, unified ControlCenter, auto-hide Dock, glass notifications, overlays & widgets
-│   ├── rustfetch/    # System fetch config & logos
-│   ├── swayimg/      # Wayland image viewer config
-│   └── systemd/      # logind lid-ignore override
+│   ├── fontconfig/         # 0xProto Nerd Font defaults
+│   ├── ghostty/            # Ghostty terminal (Matugen config-file = ?theme.ghostty)
+│   ├── gtk-3.0/            # GTK 3 settings + Matugen colors.css (adw-gtk3)
+│   ├── gtk-4.0/            # GTK 4 / libadwaita settings + Matugen :root CSS vars
+│   ├── hypr/               # Modular Hyprland Lua configs (incl. gamemode.lua), hyprlock, hypridle, scripts
+│   ├── matugen/            # Dynamic M3 palette templates (Quickshell, Hyprland, Hyprlock, Ghostty, GTK3/4, Luciole)
+│   ├── nbfc/               # Acer Nitro AN515-57 fan curve (DMI-guarded in install.sh)
+│   ├── quickshell/         # Bar + BarIsland, lazy-tab ControlCenter, Dock, PolkitOverlay, overlays & widgets
+│   ├── rustfetch/          # System fetch config & logos
+│   ├── swayimg/            # Wayland image viewer config
+│   ├── systemd/            # logind lid-ignore override
+│   └── xdg-desktop-portal/ # hyprland-portals.conf routing (hyprland/luciole/gnome-keyring/gtk)
 ├── scripts/
-│   ├── apply-wallpaper # Instant hyprpaper switch + async 128px vipsthumbnail Matugen v4 extraction
-│   └── game-run        # Per-process GameMode + idle inhibit + NVIDIA PRIME offload
+│   ├── apply-wallpaper     # Instant hyprpaper + persistent 256px thumb cache + Matugen (--seed/--scheme/--contrast/--mode/--retheme)
+│   ├── wp-colors           # Fast matugen --show-source-colors JSON extractor (shared thumb cache)
+│   └── game-run            # Per-process GameMode + NTSYNC + PRIME offload (--hud/--wayland/--hdr/--no-sync)
 ├── assets/
-│   ├── fonts/        # 0xProto Nerd Font
-│   └── wallpapers/   # Bundled wallpapers
-└── install.sh        # Setup & symlink script
+│   ├── fonts/              # 0xProto Nerd Font
+│   └── wallpapers/         # Bundled wallpapers
+└── install.sh              # Setup & symlink script
 ```
 
 ## Quickshell Components
 
 - **Top Bar (`bar/`):**
-  - Left: `LC_TIME`-aware clock + workspace pills (`40×20` active pill, `20×20` occupied circle)
-  - Center: active-workspace taskbar with uniform `18×18` `ClippingRectangle` icons (`Theme.appIcon` resolver) and active dot
-  - Right: expandable tray drawer with persistent pin/unpin (`~/.local/state/izanagi/tray_pinned.json` — hover pin badge when expanded, or `Shift+Click` anytime), status capsule (volume, brightness, WiFi, Bluetooth, battery), outlined notifications bell + unread dot, power button
-  - **Direct bar right-clicks:** volume = mute · brightness = Night Light · WiFi = radio toggle · Bluetooth = power toggle · battery = Caffeine · bell = DND
-- **Unified Control Center (`menus/ControlCenter.qml`):**
-  - Centered glass modal (`ExclusionMode.Ignore`, `6px` below bar, `RectangularShadow`, `ClippingRectangle`, M3 Expressive Bezier motion, deferred subprocess refresh)
-  - 9 tabs: `Home` (wallpaper hero, live MPRIS card, clock, 2×3 quick toggles), `Power` (battery, power profiles, Caffeine, `Lock` / `Log Out` / `Reboot` / `Shutdown`), `Audio`, `Display` (brightness + `hyprsunset` blue-light filter), `System` (CPU/RAM/GPU/Disk), `WiFi` (`nmcli`), `Bluetooth` (`bluetoothctl`), `Calendar`, `Notifications`
-- **Dock (`dock/Dock.qml`):**
-  - Smart auto-hide bottom dock (`8px` bottom hotzone, `HoverHandler` so hovering icons never dismisses it, `14px` bottom margin, `1.25×` `SpringAnimation` magnification, launcher button + active-workspace windows)
+  - Left: workspace pills (`40×20` active pill, `20×20` occupied circle)
+  - Center: **`BarIsland`** — switches automatically between idle clock, native `Quickshell.Services.Mpris` media control (`Title · Artist`, album art, live waveform, prev/play-pause/next), and Game Mode HUD (`GAME | 144Hz VRR | <temp>°C <util>%`)
+  - Right: `REC` (click stops `wf-recorder`) / active mic privacy indicator, expandable tray with persistent pinning (`~/.local/state/izanagi/tray_pinned.json`), status capsule (volume, brightness, WiFi, Bluetooth, battery), notifications bell + unread dot, power button
+  - **Direct bar right-clicks:** volume = mute · brightness = Night Light · WiFi = radio · Bluetooth = power · battery = Caffeine · bell = DND
+- **Control Center (`menus/ControlCenter.qml` + lazy-loaded `menus/cc/*.qml`):**
+  - 10 lazy-loaded tabs: `Home`, `Power` (Lock / Log Out / Reboot / Shutdown), `Audio` (with `pactl` Output/Input device pickers), `Display` (brightness, `hyprsunset`, connected monitors & Extend/Mirror/Internal/External switcher), **`Palette`** (Matugen 4.2 seed swatches, scheme, contrast, Dark/Smart/Light mode), `System`, `WiFi`, `Bluetooth`, `Calendar`, `Notifications`
+  - Clean adaptive **Dark & Light** Material You surfaces (`Theme.isDarkPalette`)
+- **Command Palette (`overlays/Launcher.qml`):**
+  - `Apps`, `> Actions`, `= Calc`, `@ Windows`, `# Colors` prefix modes (`Tab` or prefix)
+- **Wallpaper Picker (`overlays/WallpaperPicker.qml`):**
+  - Zero-text, zero-category, double-buffered crossfade carousel controlled via **WASD** (`A`/`D` navigate, `W`/`S` switch card/seed dot row, `Enter`/`Space` apply, `Esc` close)
 - **Notifications (`overlays/Notifications.qml`):**
-  - Glass toast cards matched to Control Center with rounded thumbnail, accent strip, SDF shadow, and M3 slide-in (owned via `org.freedesktop.Notifications`; `mako` killed on startup)
-- **Desktop Widgets (`widgets/`):**
-  - `DesktopClock`, `DesktopSysMon`, `DesktopMusic` (Sonata `now_playing.json` + synced lyrics + native FFmpeg `mp4` cover; `printErrors: false` when Sonata is closed)
+  - App-grouped history with `×N` badge + **Gaming Quiet Queue** (holds non-critical toasts during Game Mode and shows one summary on exit)
+- **Polkit Agent (`overlays/PolkitOverlay.qml`):**
+  - Built-in `Quickshell.Services.Polkit` GUI authentication dialog matching active Dark/Light theme
+- **Dock & Widgets:**
+  - Auto-hide `dock/Dock.qml` (`HoverHandler`, `1.25×` magnification), `DesktopClock`, `DesktopSysMon`, `DesktopMusic`
 
 ## Keybinds (`SUPER`)
 
 | Keys | Action |
 |---|---|
-| `SUPER + Space` | Launcher |
+| `SUPER + Space` | Command Palette Launcher |
 | `SUPER + Return` | Ghostty |
 | `SUPER + E` | Luciole (tiled) |
 | `SUPER + B` | Helium Browser |
-| `SUPER + W` | Wallpaper picker |
+| `SUPER + W` | Wallpaper picker (WASD, zero-text) |
 | `SUPER + V` | Clipboard history |
-| `SUPER + K` | Keybinds menu |
-| `SUPER + I` | Control Center (`home`) |
-| `SUPER + N` | Control Center (`notifications`) |
-| `SUPER + Escape` | Control Center (`power` / Lock / Log Out / Reboot / Shutdown) |
+| `SUPER + K` | Flat 4-column Keybinds sheet |
+| `SUPER + I` / `N` / `Escape` | Control Center (`home` / `notifications` / `power`) |
+| `SUPER + ALT + G` | Toggle Game Mode (also auto-activates on fullscreen games) |
 | `SUPER + L` | Lock screen |
-| `SUPER + F` / `SHIFT + F` | Smart fullscreen (browser maximize-to-edges) / true fullscreen |
+| `SUPER + F` / `SHIFT + F` | Smart / true fullscreen |
 | `SUPER + Q` / `C` / `P` / `J` | Close / floating / pseudo / toggle split |
 | `SUPER + D` / `S` / `SHIFT + S` | Show desktop / scratchpad toggle / move to scratchpad |
 | `SUPER + Arrows` / `ALT + WASD` | Focus directional (`SHIFT + Arrows` swap) |
 | `SUPER + 1..0` / `SHIFT + 1..0` | Switch / move workspace 1–10 |
 | `Print` / `SHIFT + Print` | Screenshot region / fullscreen |
 | `XF86Audio*` / `XF86MonBrightness*` | Volume, media, brightness (works while locked) |
-
-## Dynamic Theme (`Matugen v4.2`)
-
-Every wallpaper change via `apply-wallpaper <path>` updates `hyprpaper` immediately and extracts colors asynchronously from a `128px` `vipsthumbnail` (`--source-color-index 0 --resize-filter nearest`):
-
-- `~/.config/quickshell/colors.json` (hot-reloaded via `FileView`)
-- `~/.config/hypr/configs/theme.lua` (`hyprctl reload`)
-- `~/.config/hypr/hyprlock-colors.conf`
-- `~/.config/ghostty/theme.ghostty` (`SIGUSR2`)
-- `~/.config/gtk-3.0/colors.css` & `~/.config/gtk-4.0/colors.css`
-- `~/.config/luciole/colors.toml`
-
-## Requirements & Notes
-
-- **Secret Service:** `gnome-keyring` + `libsecret` (started via SDDM PAM and idempotently in `autostart.lua`; replaces `kwallet`).
-- **Quickshell & Qt:** Use `aur/quickshell-git` (e.g., `paru -S aur/quickshell-git`) if the repo `quickshell` binary lags behind a `qt6-base` minor update. Avoid `cachyos/noctalia-qs`.
-- **Notifications:** Remove `mako` (`sudo pacman -Rns mako`) if D-Bus auto-activation tries to claim `org.freedesktop.Notifications`.
-- **Icons:** Keep `breeze-icons` explicitly installed (`sudo pacman -D --asexplicit breeze-icons`) for GTK `breeze-dark`.
 
 ## Install
 

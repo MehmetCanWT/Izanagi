@@ -51,5 +51,6 @@ ShellRoot {
     DesktopSysMon {}
     Dock {}
     WindowSwitcher { id: windowSwitcher }
+    PolkitOverlay {}
     LockScreen {}
 }

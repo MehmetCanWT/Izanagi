@@ -21,6 +21,8 @@ PanelWindow {
     property bool dndOn: false
     property int notifCount: 0
     property bool wakeLockOn: false
+    property bool recordingOn: false
+    property bool micActive: false
     property bool pendingFastRefresh: false
     property var controlCenter: null
 
@@ -100,7 +102,9 @@ PanelWindow {
             "sh", "-c",
             "vol=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null); " +
             "br=$(brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d '%'); " +
-            "printf '%s\\n%s\\n' \"$vol\" \"$br\""
+            "rec=0; pgrep -x wf-recorder >/dev/null 2>&1 && rec=1; " +
+            "mic=0; pactl list short source-outputs 2>/dev/null | grep -q . && mic=1; " +
+            "printf '%s\\n%s\\n%s\\n%s\\n' \"$vol\" \"$br\" \"$rec\" \"$mic\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -113,6 +117,8 @@ PanelWindow {
                 }
                 const b = parseInt((lines[1] || "").trim(), 10)
                 if (!isNaN(b)) bar.brightPct = b
+                bar.recordingOn = (lines[2] || "").trim() === "1"
+                bar.micActive = (lines[3] || "").trim() === "1"
             }
         }
         onExited: {
@@ -178,6 +184,41 @@ PanelWindow {
             BarWorkspaces { Layout.alignment: Qt.AlignVCenter }
 
             Item { Layout.fillWidth: true }
+
+            Rectangle {
+                visible: bar.recordingOn
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: recRow.implicitWidth + 14
+                implicitHeight: 22
+                radius: 11
+                color: Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.22)
+                border.width: 1
+                border.color: Theme.error
+                Row {
+                    id: recRow
+                    anchors.centerIn: parent
+                    spacing: 5
+                    Rectangle { width: 6; height: 6; radius: 3; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "REC"; font.family: Theme.fontFamily; font.pixelSize: 10; font.bold: true; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bar.runAction("pkill -INT -x wf-recorder", false)
+                }
+            }
+
+            Rectangle {
+                visible: bar.micActive && !bar.recordingOn
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: 22
+                Layout.preferredHeight: 22
+                radius: 11
+                color: Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.18)
+                border.width: 1
+                border.color: Theme.error
+                Text { anchors.centerIn: parent; text: "󰍬"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.error }
+            }
 
             BarTray { anchorWindow: bar; Layout.alignment: Qt.AlignVCenter }
 
