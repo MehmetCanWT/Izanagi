@@ -11,7 +11,7 @@ Scope {
     id: root
     property bool open: false
     property string activeTab: "home"
-    property int topOffset: Theme.barHeight + Theme.barMarginTop - 1
+    property int topOffset: Theme.barHeight + Theme.barMarginTop + 8
     property bool dndOn: false
     property var notifHistory: []
     property var notifRef: null
@@ -365,12 +365,26 @@ Scope {
 
         MouseArea { anchors.fill: parent; onClicked: root.open = false }
 
-        Item {
+        RectangularShadow {
+            anchors.fill: card
+            radius: card.radius
+            blur: 28
+            spread: 1
+            offset: Qt.vector2d(0, 8)
+            color: Qt.rgba(0, 0, 0, (Theme.isDarkPalette ? 0.54 : 0.24) * card.opacity)
+            transform: Translate { y: cardSlide.y }
+        }
+
+        Rectangle {
             id: card
             anchors.horizontalCenter: parent.horizontalCenter
             y: root.topOffset
-            width: 556 + 32
-            height: 433
+            width: 556
+            height: 432
+            radius: 18
+            color: Theme.ccPanelBg
+            border.width: 1
+            border.color: Theme.outlineVariant
             focus: root.open
             opacity: root.open ? 1.0 : 0.0
 
@@ -382,24 +396,9 @@ Scope {
             Behavior on opacity { NumberAnimation { duration: root.open ? 160 : 110; easing.type: Easing.OutCubic } }
 
             Keys.onEscapePressed: root.open = false
+            MouseArea { anchors.fill: parent; onClicked: (m) => m.accepted = true }
 
-            BarMergeShape {
-                anchors.fill: parent
-                leftFillet: 16
-                rightFillet: 16
-                bottomRadius: 18
-                fillColor: Theme.ccPanelBg
-                borderColor: Theme.barBorder
-            }
-
-            Item {
-                x: 16
-                y: 1
-                width: 556
-                height: 432
-                MouseArea { anchors.fill: parent; onClicked: (m) => m.accepted = true }
-
-                RowLayout {
+            RowLayout {
                 anchors { fill: parent; margins: 12 }
                 spacing: 12
 
@@ -498,7 +497,6 @@ Scope {
                         Layout.fillHeight: true
                     }
                 }
-            }
             }
         }
     }

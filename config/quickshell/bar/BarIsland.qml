@@ -67,14 +67,15 @@ Rectangle {
         }
     }
 
-    implicitHeight: 28
-    implicitWidth: Math.min(540, Math.max(136, contentRow.implicitWidth + 30))
-    radius: 14
+    visible: gameMode || hasMedia
+    implicitHeight: 30
+    implicitWidth: Math.min(480, Math.max(120, contentRow.implicitWidth + 28))
+    radius: 15
     color: gameMode
         ? (Theme.isDarkPalette ? Qt.rgba(0.06, 0.14, 0.10, 0.96) : Qt.rgba(0.86, 0.98, 0.91, 0.96))
-        : Theme.surfaceContainerHigh
+        : Theme.surfaceContainer
     border.width: 1
-    border.color: gameMode ? Theme.gameAccent : (hasMedia ? Theme.primary : Theme.outlineVariant)
+    border.color: gameMode ? Theme.gameAccent : Theme.primary
     clip: true
 
     Behavior on implicitWidth {
