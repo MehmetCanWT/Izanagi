@@ -20,8 +20,8 @@ Scope {
     // Pinned quick-launch favorites (focused if running, launched otherwise)
     readonly property var pinnedDefs: [
         { cls: "com.mitchellh.ghostty", match: "ghostty", label: "Ghostty", cmd: ["ghostty"] },
-        { cls: "helium", match: "helium", label: "Helium Browser", cmd: ["helium-browser"] },
-        { cls: "luciole", match: "luciole", label: "Luciole", cmd: ["luciole"] }
+        { cls: "helium-browser", match: "helium", label: "Helium Browser", cmd: ["helium-browser"] },
+        { cls: "dev.noctalia.luciole", match: "luciole", label: "Luciole", cmd: ["luciole"] }
     ]
 
     readonly property var allToplevels: {

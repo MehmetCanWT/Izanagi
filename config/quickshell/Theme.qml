@@ -39,12 +39,31 @@ QtObject {
         if (!raw) return ""
         const low = raw.toLowerCase()
         const cands = [raw, low]
-        const e = DesktopEntries.heuristicLookup(raw) || DesktopEntries.heuristicLookup(low)
-        if (e && e.icon) cands.unshift(e.icon)
-        // Strip common app suffixes/prefixes (e.g. antigravity-app -> antigravity)
         const stripped = low.replace(/-(app|bin|nightly|desktop|wayland)$/, "")
         if (stripped !== low) cands.push(stripped)
-        if (low.indexOf(".") !== -1) cands.push(low.split(".").pop())
+        if (low.indexOf(".") !== -1) {
+            const last = low.split(".").pop()
+            cands.push(last)
+            const base = last.replace(/_app$/, "")
+            if (base !== last) cands.push(base)
+        }
+        const e = DesktopEntries.heuristicLookup(raw) || DesktopEntries.heuristicLookup(low)
+        if (e && e.icon) cands.unshift(e.icon)
+        else {
+            // Fallback: match desktop entries by id, startupClass, or name
+            const apps = [...DesktopEntries.applications.values]
+            for (let i = 0; i < apps.length; i++) {
+                const a = apps[i]
+                if (!a || !a.icon) continue
+                const id = String(a.id || "").toLowerCase()
+                const sc = String(a.startupClass || "").toLowerCase()
+                const nm = String(a.name || "").toLowerCase()
+                if (sc === low || id === low || nm === low || id.endsWith("." + low) || id.startsWith(low + "-") || (stripped.length >= 3 && (sc.indexOf(stripped) !== -1 || id.indexOf(stripped) !== -1))) {
+                    cands.unshift(a.icon)
+                    break
+                }
+            }
+        }
         for (let i = 0; i < cands.length; i++) {
             const p = Quickshell.iconPath(cands[i], true)
             if (p && p.length > 0) return p
