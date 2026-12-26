@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import ".."
 
 PanelWindow {
@@ -22,7 +21,6 @@ PanelWindow {
     property bool dndOn: false
     property int notifCount: 0
     property bool wakeLockOn: false
-    property int wsRev: 0
     property bool pendingFastRefresh: false
     property var controlCenter: null
 
@@ -45,57 +43,6 @@ PanelWindow {
         if (bar.controlCenter) {
             bar.controlCenter.toggleMenu(bar.tabForTarget(target))
         }
-    }
-
-    Connections {
-        target: Hyprland
-        function onRawEvent(ev) {
-            const n = ev.name
-            if (n === "openwindow" || n === "closewindow" || n === "movewindow" || n === "movewindowv2" || n === "activewindowv2" || n === "workspace" || n === "workspacev2") {
-                Hyprland.refreshToplevels()
-                bar.wsRev++
-            }
-        }
-    }
-
-    Connections {
-        target: Hyprland.toplevels
-        function onValuesChanged() { bar.wsRev++ }
-    }
-
-    Timer {
-        interval: 600
-        running: true
-        repeat: false
-        onTriggered: {
-            Hyprland.refreshToplevels()
-            bar.wsRev++
-        }
-    }
-
-    function focusedWorkspaceWindows(_rev, toplevels) {
-        const fw = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1
-        if (fw <= 0) return []
-        const activeAddr = Hyprland.activeToplevel && Hyprland.activeToplevel.address ? String(Hyprland.activeToplevel.address) : ""
-        const items = []
-        const list = toplevels ? [...toplevels] : [...Hyprland.toplevels.values]
-        for (let i = 0; i < list.length; i++) {
-            const t = list[i]
-            if (!t) continue
-            const tws = t.workspace ? t.workspace.id : (t.lastIpcObject && t.lastIpcObject.workspace ? t.lastIpcObject.workspace.id : -1)
-            if (tws !== fw) continue
-            const addr = t.address ? String(t.address) : ""
-            const cls = (t.wayland && t.wayland.appId)
-                ? String(t.wayland.appId)
-                : ((t.lastIpcObject && (t.lastIpcObject.class || t.lastIpcObject.initialClass))
-                    ? String(t.lastIpcObject.class || t.lastIpcObject.initialClass) : "")
-            items.push({
-                address: addr,
-                icon: Theme.appIcon(cls),
-                active: activeAddr.length > 0 && addr === activeAddr
-            })
-        }
-        return items
     }
 
     function refreshFastStats() {
@@ -229,12 +176,6 @@ PanelWindow {
             spacing: 8
 
             BarWorkspaces { Layout.alignment: Qt.AlignVCenter }
-
-            BarTaskbar {
-                Layout.alignment: Qt.AlignVCenter
-                maxWidth: 260
-                windows: bar.focusedWorkspaceWindows(bar.wsRev, Hyprland.toplevels.values)
-            }
 
             Item { Layout.fillWidth: true }
 
