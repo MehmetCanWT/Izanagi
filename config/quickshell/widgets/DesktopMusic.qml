@@ -96,26 +96,29 @@ Scope {
     Process {
         id: mediaProc
         command: [
-            "sh", "-c",
-            "P='" + root.allowedPlayers + "'; " +
-            "st=$(playerctl -p \"$P\" status 2>/dev/null || true); " +
-            "t=$(playerctl -p \"$P\" metadata title 2>/dev/null || true); " +
-            "a=$(playerctl -p \"$P\" metadata artist 2>/dev/null || true); " +
-            "art=$(playerctl -p \"$P\" metadata sonata:motionArtUrl 2>/dev/null || true); " +
-            "[ -n \"$art\" ] || art=$(playerctl -p \"$P\" metadata mpris:artUrl 2>/dev/null || true); " +
-            "pos=$(playerctl -p \"$P\" position 2>/dev/null || echo 0); " +
-            "len=$(playerctl -p \"$P\" metadata mpris:length 2>/dev/null || echo 0); " +
-            "printf '%s\\n%s\\n%s\\n%s\\n%s\\n%s\\n' \"$st\" \"$t\" \"$a\" \"$art\" \"$pos\" \"$len\""
+            "playerctl", "-p", root.allowedPlayers, "metadata", "--format",
+            "{{status}}\t{{title}}\t{{artist}}\t{{sonata:motionArtUrl}}\t{{mpris:artUrl}}\t{{position}}\t{{mpris:length}}"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = this.text.split("\n")
-                root.status = (lines[0] || "").trim()
-                root.title = (lines[1] || "").trim()
-                root.artist = (lines[2] || "").trim()
-                root.artUrl = (lines[3] || "").trim()
-                root.posSec = parseFloat(lines[4] || "0") || 0
-                const lenUs = parseFloat(lines[5] || "0") || 0
+                const raw = this.text.trim()
+                if (!raw) {
+                    root.status = ""
+                    root.title = ""
+                    root.artist = ""
+                    root.artUrl = ""
+                    root.posSec = 0
+                    root.lenSec = 0
+                    return
+                }
+                const p = raw.split("\t")
+                root.status = (p[0] || "").trim()
+                root.title = (p[1] || "").trim()
+                root.artist = (p[2] || "").trim()
+                root.artUrl = ((p[3] || "").trim()) || ((p[4] || "").trim())
+                const posUs = parseFloat(p[5] || "0") || 0
+                const lenUs = parseFloat(p[6] || "0") || 0
+                root.posSec = posUs > 0 ? (posUs / 1000000.0) : 0
                 root.lenSec = lenUs > 0 ? (lenUs / 1000000.0) : 0
             }
         }
@@ -323,7 +326,7 @@ Scope {
 
                     Item {
                         Layout.fillWidth: true
-                        height: 12
+                        Layout.preferredHeight: 12
 
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
@@ -377,13 +380,13 @@ Scope {
                     spacing: 18
 
                     Rectangle {
-                        width: 34; height: 34; radius: 17
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 17
                         color: "#55000000"
                         Text { anchors.centerIn: parent; text: "󰒮"; font.family: Theme.fontFamily; font.pixelSize: 14; color: "#ffffff" }
                         MouseArea { anchors.fill: parent; onClicked: root.mediaCmd("previous") }
                     }
                     Rectangle {
-                        width: 42; height: 42; radius: 21
+                        Layout.preferredWidth: 42; Layout.preferredHeight: 42; radius: 21
                         color: Theme.accent
                         Text {
                             anchors.centerIn: parent
@@ -395,7 +398,7 @@ Scope {
                         MouseArea { anchors.fill: parent; onClicked: root.mediaCmd("play-pause") }
                     }
                     Rectangle {
-                        width: 34; height: 34; radius: 17
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 17
                         color: "#55000000"
                         Text { anchors.centerIn: parent; text: "󰒭"; font.family: Theme.fontFamily; font.pixelSize: 14; color: "#ffffff" }
                         MouseArea { anchors.fill: parent; onClicked: root.mediaCmd("next") }

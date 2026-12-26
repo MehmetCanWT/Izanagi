@@ -4,9 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Widgets
 import ".."
-import "../components"
 
 Scope {
     id: root
@@ -65,22 +63,42 @@ Scope {
     signal changed()
 
     readonly property var tabs: [
-        { id: "home", title: "Home", icon: "󰋜" },
-        { id: "power", title: "Power", icon: "󰓅" },
-        { id: "audio", title: "Audio", icon: "󰕾" },
-        { id: "display", title: "Display", icon: "󰍹" },
-        { id: "system", title: "System", icon: "󰘚" },
-        { id: "network", title: "WiFi", icon: "󰤨" },
-        { id: "bluetooth", title: "Bluetooth", icon: "󰂯" },
-        { id: "calendar", title: "Calendar", icon: "󰃭" },
-        { id: "notifications", title: "Notifications", icon: "󰂜" }
+        { id: "home", title: "Home", icon: "󰋜", file: "HomeTab.qml" },
+        { id: "power", title: "Power", icon: "󰓅", file: "PowerTab.qml" },
+        { id: "audio", title: "Audio", icon: "󰕾", file: "AudioTab.qml" },
+        { id: "display", title: "Display", icon: "󰍹", file: "DisplayTab.qml" },
+        { id: "system", title: "System", icon: "󰘚", file: "SystemTab.qml" },
+        { id: "network", title: "WiFi", icon: "󰤨", file: "NetworkTab.qml" },
+        { id: "bluetooth", title: "Bluetooth", icon: "󰂯", file: "BluetoothTab.qml" },
+        { id: "calendar", title: "Calendar", icon: "󰃭", file: "CalendarTab.qml" },
+        { id: "notifications", title: "Notifications", icon: "󰂜", file: "NotificationsTab.qml" }
     ]
-    readonly property string activeTitle: (tabs.find(t => t.id === activeTab) || tabs[0]).title
+    readonly property var activeMeta: tabs.find(t => t.id === activeTab) || tabs[0]
+    readonly property string activeTitle: activeMeta.title
     readonly property var timeLocale: {
         const raw = (Quickshell.env("LC_TIME") || Quickshell.env("LANG") || "").split(".")[0]
         return raw ? Qt.locale(raw) : Qt.locale()
     }
     readonly property var m3Curve: [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]
+    readonly property alias nowDate: clock.date
+
+    function loadActiveTab() {
+        if (!win.visible && !root.open) {
+            tabLoader.setSource("")
+            return
+        }
+        tabLoader.setSource("cc/" + root.activeMeta.file, { cc: root })
+    }
+
+    onOpenChanged: {
+        if (open) {
+            loadActiveTab()
+            postOpenRefresh.restart()
+        }
+    }
+    onActiveTabChanged: {
+        if (root.open) loadActiveTab()
+    }
 
     function openTab(tab): void {
         if (tab) root.activeTab = tab
@@ -111,11 +129,14 @@ Scope {
     }
     function refreshAll() {
         if (!overviewProc.running) overviewProc.running = true
-        if (!mediaProc.running) mediaProc.running = true
+        if (root.open && root.activeTab === "home" && !mediaProc.running) mediaProc.running = true
         if (root.activeTab === "network") scanWifi()
         else if (root.activeTab === "bluetooth") scanBt()
         else if (root.activeTab === "audio") scanAudio()
-        else if (root.activeTab === "system") { if (!sysStatsProc.running) sysStatsProc.running = true; sysInitTimer.restart() }
+        else if (root.activeTab === "system") {
+            if (!sysStatsProc.running) sysStatsProc.running = true
+            sysInitTimer.restart()
+        }
     }
     function runCmd(cmd) {
         Quickshell.execDetached(["sh", "-c", cmd])
@@ -157,13 +178,34 @@ Scope {
     function scanWifi() { if (!wifiScanProc.running) { root.wifiScanning = true; wifiScanProc.running = true } }
     function scanBt() { if (!btScanProc.running) { root.btScanning = true; btScanProc.running = true } }
     function scanAudio() { if (!audioDevicesProc.running) audioDevicesProc.running = true }
+    function refreshSystem() {
+        if (!sysStatsProc.running) sysStatsProc.running = true
+        sysInitTimer.restart()
+    }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
     Timer { id: sysInitTimer; interval: 450; repeat: false; onTriggered: { if (!sysStatsProc.running) sysStatsProc.running = true } }
-    Timer { id: postOpenRefresh; interval: 240; onTriggered: root.refreshAll() }
+    Timer { id: postOpenRefresh; interval: 200; onTriggered: root.refreshAll() }
     Timer { id: delayedRefresh; interval: 220; onTriggered: { root.refreshAll(); root.changed() } }
-    Timer { interval: 12000; running: true; repeat: true; triggeredOnStart: true; onTriggered: { if (!overviewProc.running) overviewProc.running = true; if (!mediaProc.running) mediaProc.running = true; if (!sysStatsProc.running) sysStatsProc.running = true } }
-    Timer { interval: 2500; running: root.open; repeat: true; onTriggered: { if (!overviewProc.running) overviewProc.running = true; if (!mediaProc.running) mediaProc.running = true; if (root.activeTab === "system" && !sysStatsProc.running) sysStatsProc.running = true; if (root.activeTab === "audio" && !audioDevicesProc.running) audioDevicesProc.running = true } }
+    // Light idle sync (15s overview only; media/system/audio only poll while open on their tab)
+    Timer {
+        interval: 15000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: if (!overviewProc.running) overviewProc.running = true
+    }
+    Timer {
+        interval: 2500
+        running: root.open
+        repeat: true
+        onTriggered: {
+            if (!overviewProc.running) overviewProc.running = true
+            if (root.activeTab === "home" && !mediaProc.running) mediaProc.running = true
+            else if (root.activeTab === "system" && !sysStatsProc.running) sysStatsProc.running = true
+            else if (root.activeTab === "audio" && !audioDevicesProc.running) audioDevicesProc.running = true
+        }
+    }
 
     Process {
         id: overviewProc
@@ -205,7 +247,7 @@ Scope {
 
     Process {
         id: mediaProc
-        command: ["sh", "-c", 'st=$(playerctl status 2>/dev/null || true); [ -n "$st" ] || exit 0; meta=$(playerctl metadata --format "{{title}}\t{{artist}}\t{{mpris:artUrl}}\t{{position}}\t{{mpris:length}}" 2>/dev/null || true); printf "%s\t%s\n" "$st" "$meta"']
+        command: ["sh", "-c", 'playerctl metadata --format "{{status}}\t{{title}}\t{{artist}}\t{{mpris:artUrl}}\t{{position}}\t{{mpris:length}}" 2>/dev/null || true']
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = this.text.trim()
@@ -310,6 +352,7 @@ Scope {
     PanelWindow {
         id: win
         visible: root.open || card.opacity > 0.01
+        onVisibleChanged: if (!visible) tabLoader.setSource("")
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -318,7 +361,6 @@ Scope {
 
         MouseArea { anchors.fill: parent; onClicked: root.open = false }
 
-        // Hardware SDF shadow (zero MultiEffect overhead)
         RectangularShadow {
             anchors.fill: card
             radius: card.radius
@@ -380,7 +422,13 @@ Scope {
                                 border.width: sel ? 1 : 0
                                 border.color: Theme.ccActiveBorder
                                 Behavior on color { ColorAnimation { duration: 100 } }
-                                Text { anchors.centerIn: parent; text: modelData.icon; font.family: Theme.fontFamily; font.pixelSize: 16; color: sel ? Theme.fgOnPrimary : Theme.fg }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.icon
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 16
+                                    color: sel ? Theme.fgOnPrimary : Theme.fg
+                                }
                                 MouseArea {
                                     id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
@@ -388,7 +436,8 @@ Scope {
                                         if (modelData.id === "network") root.scanWifi()
                                         else if (modelData.id === "bluetooth") root.scanBt()
                                         else if (modelData.id === "audio") root.scanAudio()
-                                        else if (modelData.id === "system") { if (!sysStatsProc.running) sysStatsProc.running = true; sysInitTimer.restart() }
+                                        else if (modelData.id === "system") root.refreshSystem()
+                                        else if (modelData.id === "home" && !mediaProc.running) mediaProc.running = true
                                     }
                                 }
                             }
@@ -397,18 +446,24 @@ Scope {
                     }
                 }
 
-                // Content column
+                // Content column (lazy-loaded active tab only)
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: 10
 
-                    // Header
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
                         spacing: 8
-                        Text { text: root.activeTitle; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.DemiBold; color: Theme.primary; Layout.fillWidth: true }
+                        Text {
+                            text: root.activeTitle
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                            color: Theme.primary
+                            Layout.fillWidth: true
+                        }
                         Repeater {
                             model: [{ icon: "󰐥", act: "power" }, { icon: "󰅖", act: "close" }]
                             delegate: Rectangle {
@@ -417,437 +472,25 @@ Scope {
                                 color: hm.containsMouse ? Theme.ccCardHoverBg : Theme.ccCardBg
                                 border.width: 1; border.color: Theme.ccCardBorder
                                 Behavior on color { ColorAnimation { duration: 100 } }
-                                Text { anchors.centerIn: parent; text: modelData.icon; font.family: Theme.fontFamily; font.pixelSize: 14; color: Theme.fg }
-                                MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelData.act === "close" ? (root.open = false) : (root.activeTab = "power") }
-                            }
-                        }
-                    }
-
-                    // HOME TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "home"
-                        Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-
-                        ClippingRectangle {
-                            Layout.fillWidth: true; Layout.preferredHeight: 152
-                            radius: 14; color: Theme.ccCardBg; contentUnderBorder: true
-                            border.width: 1; border.color: Theme.ccCardBorder
-
-                            Image {
-                                anchors.fill: parent
-                                visible: root.wallpaperPath.length > 0
-                                source: root.wallpaperPath ? ("file://" + root.wallpaperPath) : ""
-                                sourceSize: Qt.size(540, 180)
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true; cache: true; smooth: true
-                            }
-                            Rectangle {
-                                anchors.fill: parent
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.84) }
-                                    GradientStop { position: 0.56; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.46) }
-                                    GradientStop { position: 1.0; color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.16) }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.icon
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 14
+                                    color: Theme.fg
                                 }
-                            }
-                            ColumnLayout {
-                                anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter }
-                                spacing: 3
-                                Text { text: root.userName; font.family: Theme.fontFamily; font.pixelSize: 18; font.bold: true; color: Theme.fg }
-                                Text { text: root.userName + (root.hostName ? "@" + root.hostName : ""); font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim }
-                                Item { Layout.preferredHeight: 4 }
-                                Text { text: root.uptimeText ? "Uptime - " + root.uptimeText : ""; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg }
-                                Text { text: "Quickshell 0.3.2"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim }
-                                Text { text: root.wmText + (root.kernelText ? " · " + root.kernelText : ""); font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim }
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-
-                            ColumnLayout {
-                                Layout.fillWidth: true; Layout.preferredWidth: 266; Layout.fillHeight: true; spacing: 10
-
-                                // Media card
-                                Rectangle {
-                                    Layout.fillWidth: true; Layout.fillHeight: true
-                                    radius: 14; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                                    RowLayout {
-                                        anchors { fill: parent; margins: 12 }
-                                        spacing: 12
-                                        ClippingRectangle {
-                                            Layout.preferredWidth: 78; Layout.preferredHeight: 78
-                                            radius: 11; color: Theme.surfaceContainerHigh; contentUnderBorder: true
-                                            border.width: 1; border.color: Theme.ccCardBorder
-                                            Image { anchors.fill: parent; visible: root.mediaArt.length > 0; source: root.mediaArt; sourceSize: Qt.size(160, 160); fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: true }
-                                            Text { anchors.centerIn: parent; visible: !root.mediaArt; text: "󰎆"; font.family: Theme.fontFamily; font.pixelSize: 28; color: Theme.fgDim }
-                                        }
-                                        ColumnLayout {
-                                            Layout.fillWidth: true; spacing: 3
-                                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.mediaTitle || "Not Playing"; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg }
-                                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.mediaArtist || "No active player"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim }
-                                            Text { visible: root.mediaStatus.length > 0; text: root.mediaStatus + " · " + root.mediaPos + " / " + root.mediaLen; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.fgDim }
-                                            RowLayout {
-                                                visible: root.mediaStatus.length > 0; Layout.topMargin: 2; spacing: 12
-                                                Repeater {
-                                                    model: [
-                                                        { g: "󰒮", c: "previous", col: Theme.fg },
-                                                        { g: root.mediaStatus === "Playing" ? "󰏤" : "󰐊", c: "play-pause", col: Theme.primary },
-                                                        { g: "󰒭", c: "next", col: Theme.fg }
-                                                    ]
-                                                    delegate: Text {
-                                                        required property var modelData
-                                                        text: modelData.g; font.family: Theme.fontFamily; font.pixelSize: 16; color: modelData.col
-                                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.runCmd("playerctl -i kdeconnect " + modelData.c) }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Clock card
-                                Rectangle {
-                                    Layout.fillWidth: true; Layout.preferredHeight: 80
-                                    radius: 14; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                                    RowLayout {
-                                        anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
-                                        spacing: 14
-                                        Text { text: root.timeLocale.toString(clock.date, "HH:mm"); font.family: Theme.fontFamily; font.pixelSize: 28; font.bold: true; color: Theme.primary }
-                                        ColumnLayout {
-                                            Layout.fillWidth: true; spacing: 3
-                                            Text { text: root.timeLocale.toString(clock.date, "dddd, dd-MM-yyyy"); font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: Font.Medium; color: Theme.fg }
-                                            Text { text: `󰕾 ${root.volPct}%  󰖨 ${root.brightPct}%` + (root.batPct >= 0 ? `  󰁹 ${root.batPct}%` : ""); font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.fgDim }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // 2x3 Quick Toggle Grid
-                            GridLayout {
-                                Layout.fillWidth: true; Layout.preferredWidth: 196; Layout.fillHeight: true
-                                columns: 2; rowSpacing: 8; columnSpacing: 8
-                                Repeater {
-                                    model: [
-                                        { icon: !root.wifiRadio ? "󰤭" : (root.wifiConnected ? "󰤨" : "󰤩"), label: !root.wifiRadio ? "WiFi Off" : (root.wifiSsid || "WiFi"), active: root.wifiRadio && root.wifiConnected, id: "wifi" },
-                                        { icon: "󰅶", label: "Caffeine", active: root.caffeineOn, id: "caffeine" },
-                                        { icon: root.btPowered ? "󰂯" : "󰂲", label: "Bluetooth", active: root.btPowered, id: "bt" },
-                                        { icon: "󰖔", label: "Night Light", active: root.nightLightOn, id: "nl" },
-                                        { icon: root.dndOn ? "󰂛" : "󰂜", label: "DND", active: root.dndOn, id: "dnd" },
-                                        { icon: root.powerProfile === "performance" ? "󰓅" : (root.powerProfile === "power-saver" ? "󰌪" : "󰾅"), label: root.powerProfile === "performance" ? "Performance" : (root.powerProfile === "power-saver" ? "Saver" : "Balanced"), active: root.powerProfile === "performance", id: "pp" }
-                                    ]
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        Layout.fillWidth: true; Layout.fillHeight: true
-                                        radius: 13
-                                        color: tm.containsMouse ? Theme.ccCardHoverBg : Theme.ccCardBg
-                                        border.width: 1; border.color: modelData.active ? Theme.ccActiveBorder : Theme.ccCardBorder
-                                        Rectangle {
-                                            anchors.fill: parent; radius: 13; visible: modelData.active
-                                            gradient: Gradient { GradientStop { position: 0.0; color: Theme.ccPrimaryTop } GradientStop { position: 1.0; color: Theme.primary } }
-                                            border.width: 1; border.color: Theme.ccActiveBorder
-                                        }
-                                        ColumnLayout {
-                                            anchors.centerIn: parent; width: parent.width - 14; spacing: 5
-                                            Text { Layout.alignment: Qt.AlignHCenter; text: modelData.icon; font.family: Theme.fontFamily; font.pixelSize: 18; color: modelData.active ? Theme.fgOnPrimary : Theme.fg }
-                                            Text { Layout.alignment: Qt.AlignHCenter; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 11; font.weight: modelData.active ? Font.DemiBold : Font.Medium; color: modelData.active ? Theme.fgOnPrimary : Theme.fg }
-                                        }
-                                        MouseArea {
-                                            id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                            onClicked: (m) => {
-                                                const id = modelData.id
-                                                if (m.button === Qt.RightButton) {
-                                                    if (id === "wifi") { root.activeTab = "network"; root.scanWifi() }
-                                                    else if (id === "bt") { root.activeTab = "bluetooth"; root.scanBt() }
-                                                    else if (id === "nl") root.activeTab = "display"
-                                                    else if (id === "dnd") root.activeTab = "notifications"
-                                                    else if (id === "pp") root.activeTab = "power"
-                                                    return
-                                                }
-                                                if (id === "wifi") root.runCmd("nmcli radio wifi " + (root.wifiRadio ? "off" : "on"))
-                                                else if (id === "caffeine") root.toggleCaffeine()
-                                                else if (id === "bt") root.runCmd("bluetoothctl power " + (root.btPowered ? "off" : "on"))
-                                                else if (id === "nl") root.setNightLight(!root.nightLightOn, root.nightTemp)
-                                                else if (id === "dnd") { if (root.notifRef) root.notifRef.dnd = !root.notifRef.dnd; else root.dndOn = !root.dndOn }
-                                                else if (id === "pp") root.cycleProfile()
-                                            }
-                                        }
-                                    }
+                                MouseArea {
+                                    id: hm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: modelData.act === "close" ? (root.open = false) : (root.activeTab = "power")
                                 }
                             }
                         }
                     }
 
-                    // AUDIO TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "audio"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 8
-                        Repeater {
-                            model: [{ src: false, label: root.volMuted ? "󰖁  Output (Muted)" : "󰕾  Output", pct: root.volPct, muted: root.volMuted, col: Theme.primary }, { src: true, label: root.micMuted ? "󰍭  Microphone (Muted)" : "󰍬  Microphone", pct: root.micPct, muted: root.micMuted, col: Theme.secondary }]
-                            delegate: Rectangle {
-                                required property var modelData
-                                Layout.fillWidth: true; Layout.preferredHeight: 74; radius: 13; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                                ColumnLayout {
-                                    anchors { fill: parent; margins: 12 } spacing: 8
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        Text { text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.fg; Layout.fillWidth: true }
-                                        Text { text: modelData.pct + "%"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim }
-                                        TogglePill { active: !modelData.muted; activeText: "ON"; inactiveText: "MUTE"; onToggled: root.runCmd("wpctl set-mute " + (modelData.src ? "@DEFAULT_AUDIO_SOURCE@" : "@DEFAULT_AUDIO_SINK@") + " toggle") }
-                                    }
-                                    SliderBar { value: modelData.pct; fillColor: modelData.muted ? Theme.fgDim : modelData.col; onMoved: (v) => root.setVol(modelData.src, v) }
-                                }
-                            }
-                        }
-
-                        // Output & Input device pickers
-                        Flickable {
-                            Layout.fillWidth: true; Layout.fillHeight: true
-                            clip: true; contentHeight: devCol.implicitHeight
-                            ColumnLayout {
-                                id: devCol; width: parent.width; spacing: 6
-                                Text { text: "Output Devices"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.fgDim; Layout.topMargin: 2 }
-                                Repeater {
-                                    model: root.audioSinks
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        readonly property bool active: modelData.name === root.defaultSink
-                                        Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9
-                                        color: active ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.ccCardBg
-                                        border.width: 1; border.color: active ? Theme.primary : Theme.ccCardBorder
-                                        RowLayout {
-                                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 } spacing: 8
-                                            Text { text: active ? "󰕾" : "󰓃"; font.family: Theme.fontFamily; font.pixelSize: 13; color: active ? Theme.primary : Theme.fgDim }
-                                            Text { text: modelData.desc; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true }
-                                            Text { visible: active; text: "Active"; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.primary }
-                                        }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.runCmd("pactl set-default-sink '" + modelData.name.replace(/'/g, "'\\''") + "'") }
-                                    }
-                                }
-                                Text { text: "Input Devices"; font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.fgDim; Layout.topMargin: 4 }
-                                Repeater {
-                                    model: root.audioSources
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        readonly property bool active: modelData.name === root.defaultSource
-                                        Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9
-                                        color: active ? Qt.rgba(Theme.secondary.r, Theme.secondary.g, Theme.secondary.b, 0.22) : Theme.ccCardBg
-                                        border.width: 1; border.color: active ? Theme.secondary : Theme.ccCardBorder
-                                        RowLayout {
-                                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 } spacing: 8
-                                            Text { text: active ? "󰍬" : "󰍭"; font.family: Theme.fontFamily; font.pixelSize: 13; color: active ? Theme.secondary : Theme.fgDim }
-                                            Text { text: modelData.desc; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true }
-                                            Text { visible: active; text: "Active"; font.family: Theme.fontFamily; font.pixelSize: 10; color: Theme.secondary }
-                                        }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.runCmd("pactl set-default-source '" + modelData.name.replace(/'/g, "'\\''") + "'") }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // DISPLAY TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "display"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12
-                        Rectangle {
-                            Layout.fillWidth: true; Layout.preferredHeight: 92; radius: 14; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                            ColumnLayout {
-                                anchors { fill: parent; margins: 16 } spacing: 10
-                                RowLayout { Layout.fillWidth: true; Text { text: "󰖨  Brightness"; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true } Text { text: root.brightPct + "%"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim } }
-                                SliderBar { minValue: 1; maxValue: 100; value: root.brightPct; fillColor: Theme.primary; onMoved: (v) => root.setBrightness(v) }
-                            }
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true; Layout.preferredHeight: 152; radius: 14; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                            ColumnLayout {
-                                anchors { fill: parent; margins: 16 } spacing: 10
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text { text: "󰖔  Blue Light Filter"; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true }
-                                    Text { text: root.nightLightOn ? root.nightTemp + "K" : "Off · " + root.nightTemp + "K"; font.family: Theme.fontFamily; font.pixelSize: 11; color: root.nightLightOn ? Theme.primary : Theme.fgDim }
-                                    TogglePill { active: root.nightLightOn; onToggled: root.setNightLight(!root.nightLightOn, root.nightTemp) }
-                                }
-                                SliderBar { minValue: 2000; maxValue: 6500; value: root.nightTemp; fillColor: Theme.tertiary; onMoved: (v) => root.setNightLight(true, v) }
-                                RowLayout {
-                                    Layout.fillWidth: true; spacing: 6
-                                    Repeater {
-                                        model: [2700, 3500, 4500, 5500]
-                                        delegate: Rectangle {
-                                            required property int modelData
-                                            readonly property bool sel: root.nightLightOn && Math.abs(root.nightTemp - modelData) <= 50
-                                            Layout.fillWidth: true; Layout.preferredHeight: 30; radius: 9
-                                            color: sel ? Theme.primary : Theme.surfaceContainerHigh; border.width: 1; border.color: sel ? Theme.ccActiveBorder : Theme.ccCardBorder
-                                            Text { anchors.centerIn: parent; text: modelData + "K"; font.family: Theme.fontFamily; font.pixelSize: 11; color: sel ? Theme.fgOnPrimary : Theme.fg }
-                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setNightLight(true, modelData) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Item { Layout.fillHeight: true }
-                    }
-
-                    // SYSTEM TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "system"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-                        Repeater {
-                            model: [{ l: "CPU", v: root.cpuPct + "%", p: root.cpuPct, c: Theme.primary }, { l: "RAM", v: root.ramText || root.ramPct + "%", p: root.ramPct, c: Theme.secondary }, { l: "GPU", v: root.gpuPct >= 0 ? root.gpuPct + "%" : "N/A", p: Math.max(0, root.gpuPct), c: Theme.tertiary }]
-                            delegate: Rectangle {
-                                required property var modelData
-                                Layout.fillWidth: true; Layout.preferredHeight: 72; radius: 14; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                                ColumnLayout {
-                                    anchors { fill: parent; margins: 14 } spacing: 8
-                                    RowLayout { Layout.fillWidth: true; Text { text: modelData.l; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true } Text { text: modelData.v; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim } }
-                                    Rectangle { Layout.fillWidth: true; height: 7; radius: 4; color: Theme.sliderTrack; Rectangle { width: parent.width * Math.max(0, Math.min(1, modelData.p / 100)); height: parent.height; radius: 4; color: modelData.c; Behavior on width { NumberAnimation { duration: 180 } } } }
-                                }
-                            }
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true; Layout.preferredHeight: 62; radius: 14; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                            RowLayout { anchors { fill: parent; margins: 14 } Text { text: "Disk (/)"; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true } Text { text: root.diskText || "—"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim } }
-                        }
-                        Item { Layout.fillHeight: true }
-                    }
-
-                    // POWER TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "power"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12
-                        Rectangle {
-                            Layout.fillWidth: true; Layout.preferredHeight: 74; radius: 14; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                            RowLayout {
-                                anchors { fill: parent; margins: 16 }
-                                Text { text: (root.batStatus === "Charging" || root.batStatus === "Full") ? "󰚥" : "󰁹"; font.family: Theme.fontFamily; font.pixelSize: 24; color: Theme.primary }
-                                ColumnLayout { Layout.fillWidth: true; Text { text: root.batPct >= 0 ? "Battery " + root.batPct + "%" : "AC Power"; font.family: Theme.fontFamily; font.pixelSize: 14; font.bold: true; color: Theme.fg } Text { text: root.batStatus || "Unknown"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim } }
-                                TogglePill { active: root.caffeineOn; activeText: "AWAKE"; inactiveText: "IDLE"; pillWidth: 56; onToggled: root.toggleCaffeine() }
-                            }
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true; spacing: 8
-                            Repeater {
-                                model: [{ id: "power-saver", l: "Saver", i: "󰌪" }, { id: "balanced", l: "Balanced", i: "󰾅" }, { id: "performance", l: "Performance", i: "󰓅" }]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    readonly property bool sel: root.powerProfile === modelData.id
-                                    Layout.fillWidth: true; Layout.preferredHeight: 64; radius: 13; color: sel ? Theme.primary : Theme.ccCardBg; border.width: 1; border.color: sel ? Theme.ccActiveBorder : Theme.ccCardBorder
-                                    ColumnLayout { anchors.centerIn: parent; spacing: 4; Text { Layout.alignment: Qt.AlignHCenter; text: modelData.i; font.family: Theme.fontFamily; font.pixelSize: 18; color: sel ? Theme.fgOnPrimary : Theme.fg } Text { Layout.alignment: Qt.AlignHCenter; text: modelData.l; font.family: Theme.fontFamily; font.pixelSize: 11; color: sel ? Theme.fgOnPrimary : Theme.fg } }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setProfile(modelData.id) }
-                                }
-                            }
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true; spacing: 8
-                            Repeater {
-                                model: [
-                                    { l: "Lock", i: "󰌾", c: "qs ipc call lock lock", d: false },
-                                    { l: "Log Out", i: "󰍃", c: "if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && command -v hyprctl >/dev/null 2>&1; then hyprctl dispatch exit; else loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || loginctl terminate-user \"$USER\"; fi", d: false },
-                                    { l: "Reboot", i: "󰜉", c: "systemctl reboot", d: false },
-                                    { l: "Shutdown", i: "󰐥", c: "systemctl poweroff", d: true }
-                                ]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    Layout.fillWidth: true; Layout.preferredHeight: 68; radius: 13; color: am.containsMouse ? Theme.ccCardHoverBg : Theme.ccCardBg; border.width: 1; border.color: modelData.d ? Theme.error : Theme.ccCardBorder
-                                    ColumnLayout { anchors.centerIn: parent; spacing: 4; Text { Layout.alignment: Qt.AlignHCenter; text: modelData.i; font.family: Theme.fontFamily; font.pixelSize: 18; color: modelData.d ? Theme.error : Theme.fg } Text { Layout.alignment: Qt.AlignHCenter; text: modelData.l; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg } }
-                                    MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.open = false; Quickshell.execDetached(["sh", "-c", modelData.c]) } }
-                                }
-                            }
-                        }
-                        Item { Layout.fillHeight: true }
-                    }
-
-                    // NETWORK TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "network"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Text { text: root.wifiConnected ? "Connected: " + root.wifiSsid : (root.wifiRadio ? "Disconnected" : "WiFi Off"); font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fg; Layout.fillWidth: true; elide: Text.ElideRight }
-                            Rectangle { Layout.preferredWidth: 64; Layout.preferredHeight: 26; radius: 8; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder; Text { anchors.centerIn: parent; text: root.wifiScanning ? "..." : "Scan"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.scanWifi() } }
-                            TogglePill { active: root.wifiRadio; onToggled: root.runCmd("nmcli radio wifi " + (root.wifiRadio ? "off" : "on")) }
-                        }
-                        ListView {
-                            Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 6; model: root.wifiList
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: ListView.view.width; height: 42; radius: 11
-                                color: modelData.active ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.ccCardBg; border.width: 1; border.color: modelData.active ? Theme.primary : Theme.ccCardBorder
-                                RowLayout { anchors { fill: parent; leftMargin: 12; rightMargin: 12 } spacing: 10; Text { text: "󰤨"; font.family: Theme.fontFamily; font.pixelSize: 15; color: modelData.active ? Theme.primary : Theme.fgDim } Text { text: modelData.ssid; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true } Text { text: modelData.signal + "%"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim } Text { visible: modelData.sec.length > 0; text: "󰌾"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim } }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { const s = modelData.ssid.replace(/'/g, "'\\''"); root.runCmd(modelData.active ? `nmcli connection down id '${s}'` : `nmcli dev wifi connect '${s}'`) } }
-                            }
-                        }
-                    }
-
-                    // BLUETOOTH TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "bluetooth"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Text { text: root.btPowered ? "Bluetooth On" : "Bluetooth Off"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fg; Layout.fillWidth: true }
-                            Rectangle { Layout.preferredWidth: 64; Layout.preferredHeight: 26; radius: 8; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder; Text { anchors.centerIn: parent; text: root.btScanning ? "..." : "Scan"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Quickshell.execDetached(["bluetoothctl", "--timeout", "4", "scan", "on"]); root.scanBt() } } }
-                            TogglePill { active: root.btPowered; onToggled: root.runCmd("bluetoothctl power " + (root.btPowered ? "off" : "on")) }
-                        }
-                        ListView {
-                            Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 6; model: root.btList
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: ListView.view.width; height: 42; radius: 11
-                                color: modelData.connected ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22) : Theme.ccCardBg; border.width: 1; border.color: modelData.connected ? Theme.primary : Theme.ccCardBorder
-                                RowLayout { anchors { fill: parent; leftMargin: 12; rightMargin: 12 } spacing: 10; Text { text: "󰂯"; font.family: Theme.fontFamily; font.pixelSize: 15; color: modelData.connected ? Theme.primary : Theme.fgDim } Text { text: modelData.name; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true } Text { text: modelData.connected ? "Connected" : (modelData.paired ? "Paired" : ""); font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim } }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.runCmd("bluetoothctl " + (modelData.connected ? "disconnect " : "connect ") + modelData.mac) }
-                            }
-                        }
-                    }
-
-                    // CALENDAR TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "calendar"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Repeater {
-                                model: [-1, 0, 1]
-                                delegate: Item {
-                                    required property int modelData
-                                    Layout.fillWidth: modelData === 0; Layout.preferredWidth: modelData === 0 ? -1 : 30; Layout.preferredHeight: 30
-                                    Rectangle { visible: modelData !== 0; anchors.fill: parent; radius: 9; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder; Text { anchors.centerIn: parent; text: modelData < 0 ? "󰅁" : "󰅂"; font.family: Theme.fontFamily; font.pixelSize: 14; color: Theme.fg } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { const d = new Date(root.calYear, root.calMonth + modelData, 1); root.calYear = d.getFullYear(); root.calMonth = d.getMonth() } } }
-                                    Text { visible: modelData === 0; anchors.centerIn: parent; text: root.timeLocale.toString(new Date(root.calYear, root.calMonth, 1), "MMMM yyyy"); font.family: Theme.fontFamily; font.pixelSize: 14; font.bold: true; color: Theme.fg }
-                                }
-                            }
-                        }
-                        GridLayout {
-                            Layout.fillWidth: true; columns: 7; rowSpacing: 6; columnSpacing: 4
-                            Repeater { model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]; delegate: Text { required property string modelData; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: modelData; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim } }
-                            Repeater {
-                                model: { const f = new Date(root.calYear, root.calMonth, 1), off = (f.getDay() + 6) % 7, days = new Date(root.calYear, root.calMonth + 1, 0).getDate(), a = []; for (let i = 0; i < off; i++) a.push(0); for (let d = 1; d <= days; d++) a.push(d); return a }
-                                delegate: Rectangle {
-                                    required property int modelData
-                                    readonly property bool today: modelData > 0 && root.calYear === clock.date.getFullYear() && root.calMonth === clock.date.getMonth() && modelData === clock.date.getDate()
-                                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9
-                                    color: today ? Theme.primary : (modelData > 0 ? Theme.ccCardBg : "transparent"); border.width: modelData > 0 ? 1 : 0; border.color: today ? Theme.ccActiveBorder : Theme.ccCardBorder
-                                    Text { anchors.centerIn: parent; visible: modelData > 0; text: modelData; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: today; color: today ? Theme.fgOnPrimary : Theme.fg }
-                                }
-                            }
-                        }
-                        Item { Layout.fillHeight: true }
-                    }
-
-                    // NOTIFICATIONS TAB
-                    ColumnLayout {
-                        visible: root.activeTab === "notifications"; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Text { text: root.dndOn ? "Do Not Disturb: On" : "Notifications"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fg; Layout.fillWidth: true }
-                            Rectangle { Layout.preferredWidth: 68; Layout.preferredHeight: 26; radius: 8; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder; Text { anchors.centerIn: parent; text: "Clear"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if (root.notifRef) root.notifRef.history = [] } } }
-                            TogglePill { active: root.dndOn; activeText: "DND"; inactiveText: "ON"; onToggled: { if (root.notifRef) root.notifRef.dnd = !root.notifRef.dnd; else root.dndOn = !root.dndOn } }
-                        }
-                        Item {
-                            Layout.fillWidth: true; Layout.fillHeight: true
-                            Text { anchors.centerIn: parent; visible: !root.notifHistory || root.notifHistory.length === 0; text: "No notifications"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim }
-                            ListView {
-                                anchors.fill: parent; clip: true; spacing: 6; model: root.notifHistory
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: ListView.view.width; height: 54; radius: 11; color: Theme.ccCardBg; border.width: 1; border.color: Theme.ccCardBorder
-                                    ColumnLayout { anchors { fill: parent; margins: 10 } spacing: 2; Text { text: modelData.summary || ""; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true } Text { text: modelData.body || ""; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim; elide: Text.ElideRight; Layout.fillWidth: true } }
-                                }
-                            }
-                        }
+                    Loader {
+                        id: tabLoader
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
                     }
                 }
             }

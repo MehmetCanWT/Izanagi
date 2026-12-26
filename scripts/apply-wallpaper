@@ -22,19 +22,22 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>
     hyprctl hyprpaper wallpaper ",$wp,cover" >/dev/null 2>&1 || true
 fi
 
-# Extract colors in background from a tiny 128px thumbnail (~2x faster on 4K images)
+# Extract colors in background using a persistent cached thumbnail (zero /tmp churn)
 if command -v matugen >/dev/null 2>&1; then
     setsid -f bash -c '
         wp="$1"
-        thumb=""
-        if command -v vipsthumbnail >/dev/null 2>&1; then
-            thumb="$(mktemp /tmp/izanagi-mg-XXXXXX.png)"
-            vipsthumbnail -s 128x128 "$wp" -o "$thumb" >/dev/null 2>&1 || { rm -f "$thumb"; thumb=""; }
-        elif command -v magick >/dev/null 2>&1; then
-            thumb="$(mktemp /tmp/izanagi-mg-XXXXXX.png)"
-            magick "$wp" -thumbnail 128x128 "$thumb" >/dev/null 2>&1 || { rm -f "$thumb"; thumb=""; }
+        cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/izanagi/wp-thumbs"
+        mkdir -p "$cache_dir"
+        key="$(printf "%s:%s" "$wp" "$(stat -c %Y "$wp" 2>/dev/null || echo 0)" | sha256sum | cut -d" " -f1)"
+        thumb="$cache_dir/$key.png"
+        if [ ! -f "$thumb" ]; then
+            if command -v vipsthumbnail >/dev/null 2>&1; then
+                vipsthumbnail -s 256x256 "$wp" -o "$thumb" >/dev/null 2>&1 || rm -f "$thumb"
+            elif command -v magick >/dev/null 2>&1; then
+                magick "$wp" -thumbnail 256x256 "$thumb" >/dev/null 2>&1 || rm -f "$thumb"
+            fi
         fi
-        matugen image "${thumb:-$wp}" --source-color-index 0 --resize-filter nearest >/dev/null 2>&1 || true
-        [ -n "$thumb" ] && rm -f "$thumb"
+        matugen image "$([ -f "$thumb" ] && printf "%s" "$thumb" || printf "%s" "$wp")" \
+            --source-color-index 0 --resize-filter nearest >/dev/null 2>&1 || true
     ' _ "$wp" </dev/null >/dev/null 2>&1
 fi

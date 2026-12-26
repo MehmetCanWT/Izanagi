@@ -91,6 +91,8 @@ Scope {
                 id: bgImg
                 anchors.fill: parent
                 source: root.wallpaperPath ? ("file://" + root.wallpaperPath) : ""
+                sourceSize: Qt.size(1920, 1080)
+                asynchronous: true
                 fillMode: Image.PreserveAspectCrop
                 visible: false
             }
@@ -141,8 +143,8 @@ Scope {
 
                 Rectangle {
                     Layout.alignment: Qt.AlignHCenter
-                    width: 270
-                    height: 44
+                    Layout.preferredWidth: 270
+                    Layout.preferredHeight: 44
                     radius: 12
                     color: Theme.bg
                     border.width: 2
