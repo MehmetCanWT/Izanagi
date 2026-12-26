@@ -4,18 +4,41 @@ import QtQuick.Effects
 import QtMultimedia
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import Quickshell.Wayland
 import ".."
 
 Scope {
     id: root
-    property string status: ""
-    property string title: ""
-    property string artist: ""
-    property string artUrl: ""
+    readonly property var allowedIds: ["sonata", "spotify", "spotify_player", "ncspot", "youtube-music", "youtubemusic", "ytmdesktop", "pear-desktop", "mpd", "elisa", "amberol", "cider", "feishin", "tidal-hifi", "harmonoid", "lollypop", "rhythmbox", "cmus"]
+
+    // Zero-fork reactive MPRIS player selection
+    readonly property var player: {
+        const list = Mpris.players.values
+        let fallback = null
+        for (let i = 0; i < list.length; i++) {
+            const p = list[i]
+            if (!p || !(p.trackTitle || "").length) continue
+            const id = ((p.desktopEntry || "") + " " + (p.identity || "") + " " + (p.dbusName || "")).toLowerCase()
+            const allowed = allowedIds.some(k => id.indexOf(k) !== -1)
+            if (allowed && p.isPlaying) return p
+            if (allowed && !fallback) fallback = p
+        }
+        return fallback
+    }
+
+    readonly property string status: player ? (player.isPlaying ? "Playing" : "Paused") : ""
+    readonly property string title: player ? (player.trackTitle || "") : ""
+    readonly property string artist: player ? (player.trackArtist || "") : ""
+    readonly property string artUrl: {
+        if (!player) return ""
+        const meta = player.metadata || ({})
+        const motion = meta["sonata:motionArtUrl"] ? String(meta["sonata:motionArtUrl"]) : ""
+        return motion.length > 0 ? motion : (player.trackArtUrl || "")
+    }
     readonly property bool isVideo: /\.(mp4|webm|mkv|mov)(\?.*)?$/i.test(artUrl)
     property real posSec: 0
-    property real lenSec: 0
+    readonly property real lenSec: (player && player.length > 0) ? player.length : 0
 
     // Sonata synced lyrics state
     property var lyricsLines: []
@@ -73,60 +96,34 @@ Scope {
         return m + ":" + (r < 10 ? "0" + r : r)
     }
 
+    // In-process position tick (zero subprocess forks)
     Timer {
         interval: 1000
-        running: true
+        running: root.player !== null && root.player.isPlaying
         repeat: true
         triggeredOnStart: true
-        onTriggered: mediaProc.running = true
-    }
-
-    readonly property string allowedPlayers: "sonata,spotify,spotify_player,ncspot,youtube-music,YouTubeMusic,ytmdesktop,pear-desktop,mpd,elisa,amberol,cider,feishin,tidal-hifi,harmonoid,lollypop,rhythmbox,cmus"
-
-    function mediaCmd(arg) {
-        actProc.command = ["playerctl", "-p", root.allowedPlayers, arg]
-        actProc.running = true
-    }
-
-    function seekTo(sec) {
-        actProc.command = ["playerctl", "-p", root.allowedPlayers, "position", String(Math.max(0, Math.floor(sec)))]
-        actProc.running = true
-    }
-
-    Process {
-        id: mediaProc
-        command: [
-            "playerctl", "-p", root.allowedPlayers, "metadata", "--format",
-            "{{status}}\t{{title}}\t{{artist}}\t{{sonata:motionArtUrl}}\t{{mpris:artUrl}}\t{{position}}\t{{mpris:length}}"
-        ]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const raw = this.text.trim()
-                if (!raw) {
-                    root.status = ""
-                    root.title = ""
-                    root.artist = ""
-                    root.artUrl = ""
-                    root.posSec = 0
-                    root.lenSec = 0
-                    return
-                }
-                const p = raw.split("\t")
-                root.status = (p[0] || "").trim()
-                root.title = (p[1] || "").trim()
-                root.artist = (p[2] || "").trim()
-                root.artUrl = ((p[3] || "").trim()) || ((p[4] || "").trim())
-                const posUs = parseFloat(p[5] || "0") || 0
-                const lenUs = parseFloat(p[6] || "0") || 0
-                root.posSec = posUs > 0 ? (posUs / 1000000.0) : 0
-                root.lenSec = lenUs > 0 ? (lenUs / 1000000.0) : 0
+        onTriggered: {
+            if (root.player) {
+                root.player.positionChanged()
+                root.posSec = Math.max(0, root.player.position || 0)
             }
         }
     }
 
-    Process {
-        id: actProc
-        onExited: mediaProc.running = true
+    onPlayerChanged: root.posSec = (root.player && root.player.position > 0) ? root.player.position : 0
+
+    function mediaCmd(arg) {
+        if (!root.player) return
+        if (arg === "previous" && root.player.canGoPrevious) root.player.previous()
+        else if (arg === "next" && root.player.canGoNext) root.player.next()
+        else if (arg === "play-pause" && root.player.canTogglePlaying) root.player.togglePlaying()
+    }
+
+    function seekTo(sec) {
+        if (!root.player || !root.player.canSeek) return
+        const target = Math.max(0, Math.floor(sec))
+        root.player.position = target
+        root.posSec = target
     }
 
     PanelWindow {

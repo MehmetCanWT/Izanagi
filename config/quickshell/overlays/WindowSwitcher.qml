@@ -156,7 +156,7 @@ Scope {
                         radius: 12
                         color: isCurrent ? Theme.primaryContainer : Theme.surfaceContainer
                         border.width: isCurrent ? 2 : 1
-                        border.color: isCurrent ? Theme.accent : "#22ffffff"
+                        border.color: isCurrent ? Theme.accent : Theme.outlineVariant
 
                         ColumnLayout {
                             anchors {
@@ -185,7 +185,7 @@ Scope {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.bold: isCurrent
-                                    color: "#ffffff"
+                                    color: Theme.fg
                                     elide: Text.ElideRight
                                 }
 
@@ -200,7 +200,7 @@ Scope {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true
-                                        color: isCurrent ? Theme.fgOnPrimary : "#ffffff"
+                                        color: isCurrent ? Theme.fgOnPrimary : Theme.fg
                                     }
                                 }
                             }

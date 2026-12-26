@@ -85,11 +85,29 @@ ColumnLayout {
         ColumnLayout {
             anchors { fill: parent; margins: 12 }
             spacing: 8
-            Text {
-                text: "Seed Color"
-                font.family: Theme.fontFamily
-                font.pixelSize: 12
-                color: Theme.fgDim
+            RowLayout {
+                Layout.fillWidth: true
+                Text {
+                    text: "Seed Color"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    color: Theme.fgDim
+                    Layout.fillWidth: true
+                }
+                Rectangle {
+                    Layout.preferredWidth: 26
+                    Layout.preferredHeight: 22
+                    radius: 7
+                    color: Theme.surfaceContainerHigh
+                    border.width: 1
+                    border.color: Theme.outlineVariant
+                    Text { anchors.centerIn: parent; text: "󰈊"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.primary }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/pick-color"])
+                    }
+                }
             }
             RowLayout {
                 Layout.fillWidth: true

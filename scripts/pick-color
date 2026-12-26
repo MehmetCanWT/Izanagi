@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+hex="$(hyprpicker -a 2>/dev/null | tail -n1 | tr -d '[:space:]')"
+if [ -n "$hex" ]; then
+    command -v qs >/dev/null 2>&1 && qs ipc call osd showColor "$hex" >/dev/null 2>&1 || true
+fi

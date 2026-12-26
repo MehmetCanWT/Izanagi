@@ -51,6 +51,7 @@ Scope {
 
     readonly property var quickActions: [
         { name: "Toggle Game Mode", hint: "SUPER+ALT+G", icon: "󰓅", run: () => Quickshell.execDetached(["hyprctl", "eval", "IZ_GAMEMODE.toggle()"]) },
+        { name: "Pick Screen Color", hint: "hyprpicker", icon: "󰈊", run: () => Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/pick-color"]) },
         { name: "Wallpaper Picker", hint: "SUPER+W", icon: "󰸉", run: () => Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "toggle"]) },
         { name: "Palette Settings", hint: "Matugen 4.2", icon: "󰏘", run: () => Quickshell.execDetached(["qs", "ipc", "call", "controlcenter", "openTab", "palette"]) },
         { name: "Control Center", hint: "SUPER+I", icon: "󰋜", run: () => Quickshell.execDetached(["qs", "ipc", "call", "controlcenter", "openTab", "home"]) },

@@ -197,7 +197,7 @@ Scope {
                                 verticalAlignment: TextInput.AlignVCenter
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 13
-                                color: "#ffffff"
+                                color: Theme.fg
                                 clip: true
                                 focus: root.open
                                 onTextChanged: {
@@ -310,7 +310,7 @@ Scope {
                                 text: modelData.preview
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12
-                                color: "#ffffff"
+                                color: Theme.fg
                                 elide: Text.ElideRight
                             }
                         }
