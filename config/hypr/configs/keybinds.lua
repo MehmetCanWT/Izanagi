@@ -71,8 +71,9 @@ end
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
--- Show Desktop Toggle
+-- Show Desktop & Game Mode Toggles
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/hypr/scripts/show-desktop.sh"))
+hl.bind(mainMod .. " + ALT + G", function() if IZ_GAMEMODE then IZ_GAMEMODE.toggle() end end)
 
 -- Scroll through workspaces
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

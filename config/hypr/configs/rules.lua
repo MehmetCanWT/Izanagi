@@ -1,8 +1,8 @@
 -- Hyprland Window & Layer Rules
 
 hl.window_rule({
-    name  = "suppress-maximize-events",
-    match = { class = ".*" },
+    name           = "suppress-maximize-events",
+    match          = { class = ".*" },
     suppress_event = "maximize",
 })
 
@@ -20,52 +20,33 @@ hl.window_rule({
 })
 
 -- Floating utility windows
-hl.window_rule({
-    name  = "float-pavucontrol",
-    match = { class = "^(org\\.pulseaudio\\.pavucontrol|pavucontrol)$" },
-    float = true,
-    size  = "800 500",
-    center = true,
-})
+local function float_rule(name, match, size)
+    hl.window_rule({ name = name, match = match, float = true, center = true, size = size })
+end
 
-hl.window_rule({
-    name  = "float-nm-editor",
-    match = { class = "^(nm-connection-editor)$" },
-    float = true,
-    center = true,
-})
+float_rule("float-pavucontrol",  { class = "^(org\\.pulseaudio\\.pavucontrol|pavucontrol)$" }, "800 500")
+float_rule("float-nm-editor",    { class = "^(nm-connection-editor)$" })
+float_rule("float-polkit-agent", { class = "^(hyprpolkitagent|org\\.kde\\.polkit-kde-authentication-agent-1)$" })
+float_rule("float-file-dialogs", { title = "^(Open File|Save File|Select Folder|Dosya Aç|Farklı Kaydet)$" })
+float_rule("float-swayimg",      { class = "^(swayimg|swayimg_.*)$" }, "1200 760")
 
-hl.window_rule({
-    name  = "float-polkit-agent",
-    match = { class = "^(hyprpolkitagent|org\\.kde\\.polkit-kde-authentication-agent-1)$" },
-    float = true,
-    center = true,
-})
+-- Games: tearing + bypass blur/shadow/anim/wobble/glow for low latency
+local function game_rule(name, match)
+    hl.window_rule({
+        name      = name,
+        match     = match,
+        immediate = true,
+        opacity   = 1.0,
+        no_anim   = true,
+        no_blur   = true,
+        no_shadow = true,
+        no_wobble = true,
+        no_glow   = true,
+    })
+end
 
-hl.window_rule({
-    name  = "float-file-dialogs",
-    match = { title = "^(Open File|Save File|Select Folder|Dosya Aç|Farklı Kaydet)$" },
-    float = true,
-    center = true,
-})
-
-hl.window_rule({
-    name   = "float-swayimg",
-    match  = { class = "^(swayimg|swayimg_.*)$" },
-    float  = true,
-    size   = "1200 760",
-    center = true,
-})
-
--- Steam / Proton / Linux Games: tearing + no blur/shadow/anim for low latency
-hl.window_rule({
-    name      = "games-low-latency",
-    match     = { class = "^(steam_app_.*|cs2|dota2|gamescope|Minecraft.*|factorio)$" },
-    immediate = true,
-    no_anim   = true,
-    no_blur   = true,
-    no_shadow = true,
-})
+game_rule("games-content-low-latency", { content = "game" })
+game_rule("games-class-low-latency",   { class = "^(steam_app_.*|cs2|dota2|gamescope|Minecraft.*|factorio)$" })
 
 -- Android Emulator (XWayland) & Desktop Head Unit
 hl.window_rule({

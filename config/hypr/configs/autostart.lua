@@ -1,17 +1,20 @@
 -- Autostart Applications & Services
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("dbus-update-activation-environment --systemd --all")
-    hl.exec_cmd("sh -c 'command -v gnome-keyring-daemon >/dev/null 2>&1 && gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true'")
-    hl.exec_cmd("gsettings set org.gnome.desktop.wm.preferences button-layout ':'")
-    hl.exec_cmd("sh -c 'systemctl --user cat hyprpolkitagent >/dev/null 2>&1 && systemctl --user start hyprpolkitagent || true'")
-    hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-enable-primary-paste true")
-    hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'")
-    hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'")
-    hl.exec_cmd("sh -c 'command -v hyprpaper >/dev/null 2>&1 && hyprpaper || true'")
+    -- Batch one-shot session init into one shell call to cut startup forks
+    hl.exec_cmd([[sh -c '
+        dbus-update-activation-environment --systemd --all
+        command -v gnome-keyring-daemon >/dev/null 2>&1 && gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true
+        systemctl --user cat hyprpolkitagent >/dev/null 2>&1 && systemctl --user start hyprpolkitagent || true
+        gsettings set org.gnome.desktop.wm.preferences button-layout ":"
+        gsettings set org.gnome.desktop.interface gtk-enable-primary-paste true
+        gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
+        gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark"
+        command -v hyprpm >/dev/null 2>&1 && hyprpm reload -n || true
+    ']])
+    hl.exec_cmd("sh -c 'command -v hyprpaper >/dev/null 2>&1 && exec hyprpaper'")
     hl.exec_cmd("sh -c 'pkill -x mako 2>/dev/null || true; exec quickshell'")
-    hl.exec_cmd("sh -c 'command -v hypridle >/dev/null 2>&1 && hypridle || true'")
+    hl.exec_cmd("sh -c 'command -v hypridle >/dev/null 2>&1 && exec hypridle'")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
-    hl.exec_cmd("sh -c 'command -v hyprpm >/dev/null 2>&1 && hyprpm reload -n || true'")
 end)

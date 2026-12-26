@@ -20,5 +20,7 @@ else
     grim -g "$region" "$file"
 fi
 
-wl-copy < "$file"
+if command -v wl-copy >/dev/null 2>&1; then
+    wl-copy < "$file"
+fi
 notify-send "Screenshot Saved" "$file" -i "$file"
