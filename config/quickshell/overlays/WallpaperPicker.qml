@@ -244,9 +244,9 @@ Scope {
                             source: root.open ? ("file://" + modelData) : ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: false
+                            cache: true
                             visible: false
-                            sourceSize: Qt.size(1080, 648)
+                            sourceSize: Qt.size(640, 384)
                         }
 
                         Rectangle {
@@ -290,7 +290,7 @@ Scope {
                 Rectangle {
                     visible: root.searchOpen
                     Layout.fillWidth: true
-                    height: 30
+                    Layout.preferredHeight: 30
                     radius: 8
                     color: "#1c1c26"
                     border.width: 1
