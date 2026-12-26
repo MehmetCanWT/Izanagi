@@ -87,7 +87,9 @@ Scope {
             tabLoader.setSource("")
             return
         }
-        tabLoader.setSource("cc/" + root.activeMeta.file, { cc: root })
+        // Resolve from activeTab directly: onActiveTabChanged runs before activeMeta rebinds.
+        const meta = tabs.find(t => t.id === root.activeTab) || tabs[0]
+        tabLoader.setSource("cc/" + meta.file, { cc: root })
     }
 
     onOpenChanged: {
