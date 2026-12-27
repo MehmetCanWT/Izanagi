@@ -46,8 +46,8 @@ Scope {
     property string ramText: ""
     property string diskText: ""
     property int gpuPct: -1
-    property int prevCpuTotal: 0
-    property int prevCpuIdle: 0
+    property double prevCpuTotal: 0
+    property double prevCpuIdle: 0
     property var audioSinks: []
     property var audioSources: []
     property string defaultSink: ""
@@ -342,12 +342,24 @@ Scope {
             onStreamFinished: {
                 for (const l of this.text.split("\n").map(x => x.trim())) {
                     if (l.startsWith("CPU:")) {
-                        const p = l.split(":"), tot = +p[1] || 0, idle = +p[2] || 0
-                        if (root.prevCpuTotal > 0 && tot > root.prevCpuTotal) root.cpuPct = Math.round(100 * (1 - (idle - root.prevCpuIdle) / (tot - root.prevCpuTotal)))
-                        root.prevCpuTotal = tot; root.prevCpuIdle = idle
-                    } else if (l.startsWith("MEM:")) { const p = l.split(":"); root.ramPct = +p[1] || 0; root.ramText = p[2] + " / " + p[3] + " GB" }
-                    else if (l.startsWith("DISK:")) root.diskText = l.slice(5)
-                    else if (l.startsWith("GPU:")) root.gpuPct = isNaN(+l.slice(4)) ? -1 : +l.slice(4)
+                        const p = l.split(":"), tot = parseFloat(p[1]), idle = parseFloat(p[2])
+                        if (!isNaN(tot) && !isNaN(idle) && tot > 0) {
+                            if (root.prevCpuTotal > 0 && tot > root.prevCpuTotal) {
+                                root.cpuPct = Math.max(0, Math.min(100, Math.round(100 * (1 - (idle - root.prevCpuIdle) / (tot - root.prevCpuTotal)))))
+                            }
+                            root.prevCpuTotal = tot; root.prevCpuIdle = idle
+                        }
+                    } else if (l.startsWith("MEM:")) {
+                        const p = l.split(":"), pct = parseInt(p[1], 10)
+                        if (!isNaN(pct)) root.ramPct = Math.max(0, Math.min(100, pct))
+                        if (p[2] && p[3]) root.ramText = p[2] + " / " + p[3] + " GB"
+                    } else if (l.startsWith("DISK:")) {
+                        const d = l.slice(5).trim()
+                        if (d.length > 0) root.diskText = d
+                    } else if (l.startsWith("GPU:")) {
+                        const g = parseInt(l.slice(4), 10)
+                        if (!isNaN(g)) root.gpuPct = Math.max(0, Math.min(100, g))
+                    }
                 }
             }
         }

@@ -74,7 +74,7 @@ Scope {
             "  if [ \"$nv_rst\" = \"suspended\" ]; then " +
             "    gpu_st=idle; " +
             "  else " +
-            "    nv=$(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1); " +
+            "    nv=$(timeout 1 nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1); " +
             "    if [ -n \"$nv\" ]; then " +
             "      gpu_st=active; " +
             "      gpu_u=$(printf '%s' \"$nv\" | awk -F',' '{printf \"%d\", $1+0}'); " +
@@ -100,22 +100,38 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = this.text.split("\n")
-                const u = parseFloat(lines[0] || "0") || 0
-                const t = parseFloat(lines[1] || "0") || 0
-                if (root.prevCpuTot > 0 && t > root.prevCpuTot) {
-                    root.cpuPct = Math.max(0, Math.min(100, Math.round(((u - root.prevCpuUsed) * 100) / (t - root.prevCpuTot))))
-                } else if (t > 0) {
-                    root.cpuPct = Math.max(0, Math.min(100, Math.round((u * 100) / t)))
-                }
-                root.prevCpuUsed = u
-                root.prevCpuTot = t
+                if (lines.length < 8) return
 
-                root.cpuTempC = parseInt(lines[2] || "0", 10) || 0
-                root.gpuState = (lines[3] || "none").trim()
-                root.gpuPct = parseInt(lines[4] || "0", 10) || 0
-                root.gpuTempC = parseInt(lines[5] || "0", 10) || 0
-                root.ramPct = parseInt(lines[6] || "0", 10) || 0
-                root.ramText = (lines[7] || "0.0G").trim()
+                const u = parseFloat(lines[0])
+                const t = parseFloat(lines[1])
+                if (!isNaN(u) && !isNaN(t) && t > 0) {
+                    if (root.prevCpuTot > 0 && t > root.prevCpuTot) {
+                        root.cpuPct = Math.max(0, Math.min(100, Math.round(((u - root.prevCpuUsed) * 100) / (t - root.prevCpuTot))))
+                    }
+                    root.prevCpuUsed = u
+                    root.prevCpuTot = t
+                }
+
+                const ctmp = parseInt((lines[2] || "").trim(), 10)
+                if (!isNaN(ctmp) && ctmp > 0) root.cpuTempC = ctmp
+
+                const gst = (lines[3] || "").trim()
+                if (gst === "idle" || gst === "active") {
+                    root.gpuState = gst
+                    if (gst === "active") {
+                        const gu = parseInt((lines[4] || "").trim(), 10)
+                        const gtmp = parseInt((lines[5] || "").trim(), 10)
+                        if (!isNaN(gu)) root.gpuPct = Math.max(0, Math.min(100, gu))
+                        if (!isNaN(gtmp) && gtmp > 0) root.gpuTempC = gtmp
+                    }
+                } else if (root.gpuState === "none" && gst === "none") {
+                    root.gpuState = "none"
+                }
+
+                const rp = parseInt((lines[6] || "").trim(), 10)
+                if (!isNaN(rp)) root.ramPct = Math.max(0, Math.min(100, rp))
+                const rt = (lines[7] || "").trim()
+                if (rt.length > 0 && rt !== "0.0G") root.ramText = rt
             }
         }
     }
