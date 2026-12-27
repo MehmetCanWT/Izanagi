@@ -168,7 +168,11 @@ Scope {
         if (item.kind === "app" && item.app) item.app.execute()
         else if (item.kind === "action" && item.run) item.run()
         else if (item.kind === "calc" || item.kind === "color") Quickshell.execDetached(["wl-copy", item.value])
-        else if (item.kind === "window" && item.addr) Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + item.addr])
+        else if (item.kind === "window" && item.addr) {
+            const addr = String(item.addr)
+            const hex = addr.startsWith("0x") ? addr : ("0x" + addr)
+            Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:' + hex + '" })'])
+        }
     }
 
     PanelWindow {

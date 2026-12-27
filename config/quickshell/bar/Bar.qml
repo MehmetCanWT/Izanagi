@@ -170,8 +170,6 @@ PanelWindow {
 
             BarIsland {
                 anchors.verticalCenter: parent.verticalCenter
-                onOpenCalendar: bar.togglePopup("calendar")
-                onOpenMedia: bar.togglePopup("home")
                 onOpenSystem: bar.togglePopup("system")
             }
         }
