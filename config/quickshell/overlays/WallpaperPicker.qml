@@ -139,9 +139,9 @@ Scope {
             "cur=${cur/#\\~/$HOME}; " +
             "printf 'ACTIVE:%s\\n' \"$cur\"; " +
             "if command -v vipsheader >/dev/null 2>&1; then " +
-            "  find \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort | xargs -r -d '\\n' vipsheader 2>/dev/null; " +
+            "  find -L \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort | xargs -r -d '\\n' vipsheader 2>/dev/null; " +
             "else " +
-            "  find \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort; " +
+            "  find -L \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort; " +
             "fi"
         ]
         stdout: StdioCollector {

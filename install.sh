@@ -21,13 +21,16 @@ else
     echo "!! pacman not found; install manually: ${PKGS[*]}" >&2
 fi
 
-# Sync bundled wallpapers
+# Symlink wallpapers dir into repo so new wallpapers stay auto-synced
 WP_DEST="$HOME/Pictures/Wallpapers"
-mkdir -p "$WP_DEST"
-if [ -d "$SCRIPT_DIR/assets/wallpapers" ]; then
-    echo "==> Copying bundled wallpapers to $WP_DEST..."
-    cp -n "$SCRIPT_DIR/assets/wallpapers/"* "$WP_DEST/" 2>/dev/null || true
+mkdir -p "$HOME/Pictures" "$SCRIPT_DIR/assets/wallpapers"
+if [ -d "$WP_DEST" ] && [ ! -L "$WP_DEST" ]; then
+    echo "==> Merging existing $WP_DEST into repo..."
+    cp -n "$WP_DEST/"* "$SCRIPT_DIR/assets/wallpapers/" 2>/dev/null || true
+    rm -rf "$WP_DEST"
 fi
+ln -sfn "$SCRIPT_DIR/assets/wallpapers" "$WP_DEST"
+echo "==> Linked $WP_DEST -> $SCRIPT_DIR/assets/wallpapers"
 
 # Install bundled fonts (0xProto Nerd Font)
 if [ -d "$SCRIPT_DIR/assets/fonts" ]; then
