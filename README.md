@@ -15,7 +15,7 @@ Izanagi/
 │   ├── matugen/            # Dynamic M3 palette templates (Quickshell, Hyprland, Hyprlock, Ghostty, GTK3/4, Luciole)
 │   ├── nbfc/               # Acer Nitro AN515-57 fan curve (DMI-guarded in install.sh)
 │   ├── quickshell/         # Bar + BarIsland, lazy-tab ControlCenter, Dock, PolkitOverlay, overlays & widgets
-│   ├── rustfetch/          # System fetch config & logos
+│   ├── bloodfetch/         # System fetch config & logos
 │   ├── swayimg/            # Wayland image viewer config
 │   ├── systemd/            # logind lid-ignore override
 │   └── xdg-desktop-portal/ # hyprland-portals.conf routing (hyprland/luciole/gnome-keyring/gtk)

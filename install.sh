@@ -63,7 +63,7 @@ link_config() {
 
 echo "==> Linking configs..."
 link_config "$SCRIPT_DIR/config/fontconfig" "$HOME/.config/fontconfig"
-link_config "$SCRIPT_DIR/config/rustfetch"  "$HOME/.config/rustfetch"
+link_config "$SCRIPT_DIR/config/bloodfetch" "$HOME/.config/bloodfetch"
 link_config "$SCRIPT_DIR/config/swayimg"    "$HOME/.config/swayimg"
 link_config "$SCRIPT_DIR/config/hypr"       "$HOME/.config/hypr"
 link_config "$SCRIPT_DIR/config/quickshell" "$HOME/.config/quickshell"

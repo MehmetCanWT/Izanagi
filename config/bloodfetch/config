@@ -1,0 +1,166 @@
+# ==============================================================================
+# BloodFetch configuration (~/.config/bloodfetch/config)
+# ==============================================================================
+
+[general]
+theme            = matugen         # blood, distro, catppuccin*, dracula, tokyo, gruvbox, nord, rose-pine, cyberpunk, monokai, onedark, solarized, wal, pywal, wallust, matugen
+# preset         = default       # default, minimal, clean, dots, card, brackets, neofetch, retro, modern, compact
+cache            = true          # cache static hardware/PCI/packages (~/.cache/bloodfetch/fast.cache)
+padding          = 1             # horizontal outer margin in spaces
+# max_width      = 0             # 0 = terminal width
+center           = true         # center entire output horizontally in terminal
+vcenter          = false         # center entire output vertically in terminal
+clear            = false         # clear terminal screen before drawing
+icons            = true          # show icons next to labels
+icon_only        = false         # hide label text, keep icons only
+icon_style       = auto          # auto, nerd, ascii, emoji, none
+header_style     = underline     # underline, pill, gradient, plain
+layout           = default       # default, bento (two-column boxed grid)
+separator        = :             # separator between label and value
+disk             = /             # default mount point for disk module
+# live           = false         # continuous refresh monitor (--live)
+
+[logo]
+logo             = auto          # auto (single Blood drop), cachyos, arch, fedora, ...
+position         = left          # left, right, top, bottom, behind, none
+banner           = auto          # auto, on, off
+no_logo          = false
+# color          = #ef4444       # override accent / logo color
+# gradient       = #ff4e5c,#dc2626,#fff5f5  # multi-stop ASCII logo gradient
+gradient_dir     = h             # h, v, d
+
+[image]
+# image          = ~/Pictures/logo.png
+image_dir        = ~/.config/bloodfetch/logos
+random_image     = true         # pick random image from image_dir (3-item LRU)
+keep_logo        = false         # reuse last randomly picked image
+music_cover      = false         # MPRIS (Sonata/Spotify/MPV) album art logo; falls back to random_image when idle
+protocol         = auto          # auto, kitty, kitty-direct, sixel, iterm, octant, sextant, braille, halfblock, ascii
+symbols          = auto          # auto, half, sextant, octant, braille, ascii
+dither           = none          # none, ordered (Bayer 4x4), diffusion (Floyd-Steinberg)
+# font_ratio     = 0.5           # override cell width/height aspect ratio
+kitty_transport  = auto          # auto, direct, file, temp, shm
+video_sound      = false         # enable ffplay audio for video files
+logo_cache       = true          # true, false, regen
+image_width      = 38
+image_height     = 20
+auto_color       = true
+
+[ascii]
+# ascii          = ~/.config/bloodfetch/logo.txt
+# ascii_anim     = ~/.config/bloodfetch/anim/
+fps              = 8
+frames           = 0
+infinite         = false
+hold             = false
+exit_on_key      = true
+threed           = false         # real-time 3D rotating Blood droplet logo
+threed_speed     = 1.0           # 0.05 - 10.0
+threed_shading   = blocks        # ascii, blocks, braille, octant, wireframe
+
+[border]
+border           = false
+border_style     = rounded       # rounded, single, heavy, double, dashed, brackets, block, ascii
+# border_color   = #b91c1c
+# border_gradient = #ff4e5c,#facc15,#4ade80
+# border_title   = BloodFetch
+
+[palette]
+palette          = true
+palette_block    = true          # true = swatch bar, false = colored symbols
+palette_symbol   = ●
+palette_rows     = 1             # 1 or 2
+palette_position = bottom        # bottom, top, none
+# palette_style  = block         # block, pill, circle, diamond, square
+
+[bars]
+bars             = false         # global default percentage bars
+bar_width        = 10
+bar_style        = blocks        # blocks, smooth, gradient, line, dots, ascii
+threshold_colors = false         # auto green/yellow/red percentage colors
+
+# ==============================================================================
+# Modules (customize color, value_color, icon, label, format, bar, or add custom)
+# ==============================================================================
+# Available names (49 offline + 3 opt-in):
+#   os, os_age, host, board, kernel, uptime, packages, shell, desktop, font,
+#   terminal, cpu, cpu_detail, cpu_usage, temp, gpu, dgpu, igpu, gpu_driver,
+#   vram, gpu_usage, vulkan, opencl, memory, swap, zram, disk, physicaldisk,
+#   diskio, battery, power_profile, brightness, display, wallpaper, sound,
+#   media, bluetooth, wifi, net_io, local_ip, locale, processes, init,
+#   failed_units, container, containers, custom / text, command / cmd,
+#   divider, break
+#   Opt-in (network/slow): publicip, weather, updates
+#
+# Per-module fields:
+#   label       = Custom Name (or "-" to hide label)
+#   icon        = 󰣇 (or "-" to hide icon)
+#   color       = #f87171 (icon + label color)
+#   value_color = #f5ecec
+#   format      = "{value}" ({value}, {}, {?var}...{?}, {/var}yes{:}no{/}, {#RRGGBB}, {#reset})
+#   bar         = true / false
+#   bar_width   = 12
+#   bar_style   = blocks | smooth | gradient | line | dots | ascii
+#   path        = /home (for disk)
+#   type        = dgpu | igpu | all (for gpu)
+#   value       = Static text (for custom/text or titled divider)
+#   command     = Shell command whose first output line becomes the value
+#
+# Example custom blocks:
+# [[modules]]
+# name  = divider
+# value = Custom
+# color = #991b1b
+#
+# [[modules]]
+# name        = custom
+# label       = -
+# icon        = -
+# value       = Built with Blood
+# value_color = #ff4e5c
+#
+# [[modules]]
+# name    = command
+# label   = Date
+# icon    = 󰃭
+# color   = #ef4444
+# command = date '+%Y-%m-%d %H:%M'
+
+[[modules]]
+name = os
+
+[[modules]]
+name = host
+
+[[modules]]
+name = kernel
+
+[[modules]]
+name = uptime
+
+[[modules]]
+name = packages
+
+[[modules]]
+name = shell
+
+[[modules]]
+name = display
+
+[[modules]]
+name = desktop
+
+[[modules]]
+name = terminal
+
+[[modules]]
+name = cpu
+
+[[modules]]
+name = gpu
+
+[[modules]]
+name = memory
+
+[[modules]]
+name = disk

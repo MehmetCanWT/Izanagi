@@ -6,7 +6,7 @@ config/hypr/hyprlock-colors.conf
 config/ghostty/theme.ghostty
 config/gtk-3.0/colors.css
 config/gtk-4.0/colors.css
-config/rustfetch/logos/*.color
+config/bloodfetch/logos/*.color
 
 # Python bytecode, backups, logs & OS noise
 __pycache__/
