@@ -30,23 +30,20 @@ float_rule("float-polkit-agent", { class = "^(hyprpolkitagent|org\\.kde\\.polkit
 float_rule("float-file-dialogs", { title = "^(Open File|Save File|Select Folder|Dosya Aç|Farklı Kaydet)$" })
 float_rule("float-swayimg",      { class = "^(swayimg|swayimg_.*)$" }, "1200 760")
 
--- Games: tearing + bypass blur/shadow/anim/wobble/glow for low latency
+-- Games: bypass blur/shadow/anim for clean low-latency pacing (tearing is opt-in via Latency profile)
 local function game_rule(name, match)
     hl.window_rule({
         name      = name,
         match     = match,
-        immediate = true,
         opacity   = 1.0,
         no_anim   = true,
         no_blur   = true,
         no_shadow = true,
-        no_wobble = true,
-        no_glow   = true,
     })
 end
 
 game_rule("games-content-low-latency", { content = "game" })
-game_rule("games-class-low-latency",   { class = "^(steam_app_.*|cs2|dota2|gamescope|Minecraft.*|factorio)$" })
+game_rule("games-class-low-latency",   { class = "^(steam_app_.*|cs2|dota2|gamescope|lutris|heroic|prismlauncher|[Mm]inecraft.*|factorio)$" })
 
 -- Android Emulator (XWayland) & Desktop Head Unit
 hl.window_rule({

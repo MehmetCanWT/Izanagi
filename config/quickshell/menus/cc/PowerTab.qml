@@ -5,106 +5,115 @@ import "../.."
 import "../../components"
 
 ColumnLayout {
+    id: root
     required property var cc
-    spacing: 12
+    spacing: Theme.spaceMd
 
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 74
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
+    SurfaceCard {
+        padH: Theme.padLg
+        padV: Theme.padMd
 
         RowLayout {
-            anchors { fill: parent; margins: 16 }
+            Layout.fillWidth: true
+            spacing: Theme.spaceMd
+
             Text {
-                text: (cc.batStatus === "Charging" || cc.batStatus === "Full") ? "󰚥" : "󰁹"
+                text: (root.cc.batStatus === "Charging" || root.cc.batStatus === "Full") ? "󰚥" : "󰁹"
                 font.family: Theme.fontFamily
                 font.pixelSize: 24
                 color: Theme.primary
+                Layout.alignment: Qt.AlignVCenter
             }
+
             ColumnLayout {
                 Layout.fillWidth: true
-                Text { text: cc.batPct >= 0 ? "Battery " + cc.batPct + "%" : "AC Power"; font.family: Theme.fontFamily; font.pixelSize: 14; font.bold: true; color: Theme.fg }
-                Text { text: cc.batStatus || "Unknown"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim }
+                Layout.minimumWidth: 0
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 2
+
+                Text {
+                    text: root.cc.batPct >= 0 ? "Battery " + root.cc.batPct + "%" : "AC Power"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontLg
+                    font.bold: true
+                    color: Theme.fg
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    text: root.cc.batStatus || "Unknown"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSm
+                    color: Theme.fgDim
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
             }
+
             TogglePill {
-                active: cc.caffeineOn
+                active: root.cc.caffeineOn
                 activeText: "AWAKE"
                 inactiveText: "IDLE"
-                pillWidth: 56
-                onToggled: cc.toggleCaffeine()
+                pillWidth: 58
+                onToggled: root.cc.toggleCaffeine()
             }
         }
     }
 
-    RowLayout {
+    SectionLabel { text: "POWER PROFILE" }
+
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 8
+        columns: width < 300 ? 1 : 3
+        rowSpacing: Theme.spaceSm
+        columnSpacing: Theme.spaceSm
+
         Repeater {
             model: [
                 { id: "power-saver", l: "Saver", i: "󰌪" },
                 { id: "balanced", l: "Balanced", i: "󰾅" },
                 { id: "performance", l: "Performance", i: "󰓅" }
             ]
-            delegate: Rectangle {
+            delegate: ActionTile {
                 required property var modelData
-                readonly property bool sel: cc.powerProfile === modelData.id
-                Layout.fillWidth: true
-                Layout.preferredHeight: 64
-                radius: 13
-                color: sel ? Theme.primary : Theme.ccCardBg
-                border.width: 1
-                border.color: sel ? Theme.ccActiveBorder : Theme.ccCardBorder
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: 4
-                    Text { Layout.alignment: Qt.AlignHCenter; text: modelData.i; font.family: Theme.fontFamily; font.pixelSize: 18; color: sel ? Theme.fgOnPrimary : Theme.fg }
-                    Text { Layout.alignment: Qt.AlignHCenter; text: modelData.l; font.family: Theme.fontFamily; font.pixelSize: 11; color: sel ? Theme.fgOnPrimary : Theme.fg }
-                }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.setProfile(modelData.id) }
+                Layout.preferredWidth: 1
+                icon: modelData.i
+                label: modelData.l
+                active: root.cc.powerProfile === modelData.id
+                padV: Theme.padMd
+                onClicked: root.cc.setProfile(modelData.id)
             }
         }
     }
 
-    RowLayout {
+    SectionLabel { text: "SESSION ACTIONS" }
+
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 8
+        columns: width < 340 ? 2 : 4
+        rowSpacing: Theme.spaceSm
+        columnSpacing: Theme.spaceSm
+
         Repeater {
             model: [
-                { l: "Lock", i: "󰌾", c: "qs ipc call lock lock", d: false },
+                { l: "Lock", i: "󰌾", c: "pidof hyprlock || hyprlock", d: false },
                 { l: "Log Out", i: "󰍃", c: "if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && command -v hyprctl >/dev/null 2>&1; then hyprctl dispatch 'hl.dsp.exit()'; else loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || loginctl terminate-user \"$USER\"; fi", d: false },
                 { l: "Reboot", i: "󰜉", c: "systemctl reboot", d: false },
                 { l: "Shutdown", i: "󰐥", c: "systemctl poweroff", d: true }
             ]
-            delegate: Rectangle {
+            delegate: ActionTile {
                 required property var modelData
-                Layout.fillWidth: true
-                Layout.preferredHeight: 68
-                radius: 13
-                color: am.containsMouse ? Theme.ccCardHoverBg : Theme.ccCardBg
-                border.width: 1
-                border.color: modelData.d ? Theme.error : Theme.ccCardBorder
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: 4
-                    Text { Layout.alignment: Qt.AlignHCenter; text: modelData.i; font.family: Theme.fontFamily; font.pixelSize: 18; color: modelData.d ? Theme.error : Theme.fg }
-                    Text { Layout.alignment: Qt.AlignHCenter; text: modelData.l; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg }
-                }
-                MouseArea {
-                    id: am
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        cc.open = false
-                        Quickshell.execDetached(["sh", "-c", modelData.c])
-                    }
+                Layout.preferredWidth: 1
+                icon: modelData.i
+                label: modelData.l
+                danger: modelData.d
+                padV: Theme.padMd
+                onClicked: {
+                    root.cc.open = false
+                    Quickshell.execDetached(["sh", "-c", modelData.c])
                 }
             }
         }
     }
-
-    Item { Layout.fillHeight: true }
 }

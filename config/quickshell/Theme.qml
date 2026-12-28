@@ -7,7 +7,27 @@ QtObject {
     id: theme
 
     readonly property string fontFamily: "0xProto Nerd Font"
+    readonly property string iconFont: "0xProto Nerd Font Mono"
     readonly property int fontSize: 13
+    readonly property int fontXs: 10
+    readonly property int fontSm: 11
+    readonly property int fontMd: 12
+    readonly property int fontLg: 14
+    readonly property int fontXl: 18
+
+    readonly property int padXs: 6
+    readonly property int padSm: 10
+    readonly property int padMd: 12
+    readonly property int padLg: 16
+    readonly property int spaceXs: 4
+    readonly property int spaceSm: 8
+    readonly property int spaceMd: 10
+    readonly property int spaceLg: 14
+    readonly property int radiusSm: 8
+    readonly property int radiusMd: 12
+    readonly property int radiusLg: 16
+    readonly property int radiusXl: 20
+
     readonly property int barHeight: 34
     readonly property int barMarginTop: 4
     readonly property int barMarginSide: 8

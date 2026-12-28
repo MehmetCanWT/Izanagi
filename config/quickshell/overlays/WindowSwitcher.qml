@@ -28,8 +28,7 @@ Scope {
             if (!root.open) {
                 root.refreshWindows()
                 root.open = root.windows.length > 0
-                if (root.windows.length > 1) root.currentIndex = 1
-                else root.currentIndex = 0
+                root.currentIndex = root.windows.length > 1 ? 1 : 0
             } else if (root.windows.length > 0) {
                 root.currentIndex = (root.currentIndex + 1) % root.windows.length
             }
@@ -44,25 +43,19 @@ Scope {
             }
         }
         function closeIfOpen(): bool {
-            if (root.open) {
-                root.open = false
-                return true
-            }
-            return false
+            if (!root.open) return false
+            root.open = false
+            return true
         }
     }
 
     function refreshWindows() {
-        const list = [...Hyprland.toplevels.values].filter(t => t && t.title)
-        root.windows = list
+        root.windows = [...Hyprland.toplevels.values].filter(t => t && t.title)
     }
 
     function iconFor(toplevel) {
         const cls = (toplevel.lastIpcObject && toplevel.lastIpcObject.class) ? toplevel.lastIpcObject.class : ""
-        if (!cls) return ""
-        const entry = DesktopEntries.heuristicLookup(cls)
-        if (entry && entry.icon) return Quickshell.iconPath(entry.icon, true)
-        return Quickshell.iconPath(cls.toLowerCase(), true)
+        return Theme.appIcon(cls)
     }
 
     function focusCurrent() {
@@ -79,47 +72,48 @@ Scope {
 
     PanelWindow {
         visible: root.open
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
+        anchors { top: true; bottom: true; left: true; right: true }
         color: "#66000000"
         WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.open = false
+        MouseArea { anchors.fill: parent; onClicked: root.open = false }
+
+        RectangularShadow {
+            anchors.fill: panelCard
+            radius: panelCard.radius
+            blur: 28
+            spread: 2
+            offset: Qt.vector2d(0, 8)
+            color: Qt.rgba(0, 0, 0, 0.50)
         }
 
         Rectangle {
+            id: panelCard
             anchors.centerIn: parent
-            width: root.cols * 276 + 24
-            height: root.rows * 204 + 24
-            radius: 18
-            color: Theme.bg
+            readonly property int cellW: Math.min(276, Math.max(180, Math.floor((parent.width - 72) / root.cols)))
+            readonly property int cellH: Math.round(cellW * 0.74)
+            width: Math.min(parent.width - 48, root.cols * cellW + Theme.padMd * 2)
+            height: Math.min(parent.height - 64, root.rows * cellH + Theme.padMd * 2)
+            radius: Theme.radiusLg + 2
+            color: Theme.ccPanelBg
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.outlineVariant
+            clip: true
             focus: root.open
 
-            MouseArea {
-                anchors.fill: parent
-                onClicked: (mouse) => mouse.accepted = true
-            }
+            MouseArea { anchors.fill: parent; onClicked: (mouse) => mouse.accepted = true }
 
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Escape) {
                     root.open = false
                     event.accepted = true
                 } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab || event.key === Qt.Key_D || event.key === Qt.Key_S) {
-                    if (root.windows.length > 0)
-                        root.currentIndex = (root.currentIndex + 1) % root.windows.length
+                    if (root.windows.length > 0) root.currentIndex = (root.currentIndex + 1) % root.windows.length
                     event.accepted = true
                 } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || event.key === Qt.Key_A || event.key === Qt.Key_W) {
-                    if (root.windows.length > 0)
-                        root.currentIndex = (root.currentIndex - 1 + root.windows.length) % root.windows.length
+                    if (root.windows.length > 0) root.currentIndex = (root.currentIndex - 1 + root.windows.length) % root.windows.length
                     event.accepted = true
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
                     root.focusCurrent()
@@ -129,13 +123,10 @@ Scope {
 
             GridView {
                 id: grid
-                anchors {
-                    fill: parent
-                    margins: 12
-                }
+                anchors { fill: parent; margins: Theme.padMd }
                 clip: true
-                cellWidth: 276
-                cellHeight: 204
+                cellWidth: panelCard.cellW
+                cellHeight: panelCard.cellH
                 model: root.windows
                 currentIndex: root.currentIndex
                 boundsBehavior: Flickable.StopAtBounds
@@ -149,23 +140,16 @@ Scope {
                     height: grid.cellHeight
 
                     Rectangle {
-                        anchors {
-                            fill: parent
-                            margins: 6
-                        }
-                        radius: 12
-                        color: isCurrent ? Theme.primaryContainer : Theme.surfaceContainer
+                        anchors { fill: parent; margins: 6 }
+                        radius: Theme.radiusMd
+                        color: isCurrent ? Theme.primaryContainer : Theme.ccCardBg
                         border.width: isCurrent ? 2 : 1
-                        border.color: isCurrent ? Theme.accent : Theme.outlineVariant
+                        border.color: isCurrent ? Theme.primary : Theme.ccCardBorder
 
                         ColumnLayout {
-                            anchors {
-                                fill: parent
-                                margins: 8
-                            }
-                            spacing: 6
+                            anchors { fill: parent; margins: Theme.padSm }
+                            spacing: Theme.spaceSm - 2
 
-                            // Card Header (Icon + Title + Workspace)
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 6
@@ -173,6 +157,7 @@ Scope {
                                 Image {
                                     Layout.preferredWidth: 16
                                     Layout.preferredHeight: 16
+                                    Layout.alignment: Qt.AlignVCenter
                                     source: root.iconFor(modelData)
                                     sourceSize: Qt.size(16, 16)
                                     smooth: true
@@ -181,39 +166,41 @@ Scope {
 
                                 Text {
                                     Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    Layout.alignment: Qt.AlignVCenter
                                     text: modelData.title || ""
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.fontSm
                                     font.bold: isCurrent
-                                    color: Theme.fg
+                                    color: isCurrent ? Theme.fgOnPrimaryContainer : Theme.fg
                                     elide: Text.ElideRight
                                 }
 
                                 Rectangle {
-                                    width: 18
-                                    height: 18
-                                    radius: 5
-                                    color: isCurrent ? Theme.accent : Theme.surfaceContainerHigh
+                                    Layout.preferredWidth: 20
+                                    Layout.preferredHeight: 20
+                                    Layout.alignment: Qt.AlignVCenter
+                                    radius: 6
+                                    color: isCurrent ? Theme.primary : Theme.surfaceContainerHigh
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData.workspace ? modelData.workspace.id : "•"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 10
+                                        font.pixelSize: Theme.fontXs
                                         font.bold: true
                                         color: isCurrent ? Theme.fgOnPrimary : Theme.fg
                                     }
                                 }
                             }
 
-                            // Live Window Preview via ScreencopyView
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
 
                                 Rectangle {
                                     anchors.fill: parent
-                                    radius: 8
-                                    color: "#11111b"
+                                    radius: Theme.radiusSm
+                                    color: Theme.surfaceContainerLowest
                                 }
 
                                 Item {
@@ -231,7 +218,7 @@ Scope {
                                 Rectangle {
                                     id: previewMask
                                     anchors.fill: parent
-                                    radius: 8
+                                    radius: Theme.radiusSm
                                     visible: false
                                     layer.enabled: true
                                 }
@@ -248,6 +235,7 @@ Scope {
                         MouseArea {
                             anchors.fill: parent
                             hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
                             onEntered: root.currentIndex = index
                             onClicked: root.focusCurrent()
                         }

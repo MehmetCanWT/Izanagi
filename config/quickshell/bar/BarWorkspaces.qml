@@ -16,7 +16,7 @@ Row {
         model: Hyprland.workspaces
         delegate: Rectangle {
             required property var modelData
-            readonly property bool isActive: Hyprland.focusedWorkspace?.id === modelData.id
+            readonly property bool isActive: (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1) === modelData.id
             visible: modelData.id > 0
             implicitWidth: isActive ? Math.max(36, wsTxt.implicitWidth + 20) : Math.max(24, wsTxt.implicitWidth + 12)
             height: 28

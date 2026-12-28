@@ -22,7 +22,9 @@ Izanagi/
 ├── scripts/
 │   ├── apply-wallpaper     # Instant hyprpaper + persistent 256px thumb cache + Matugen (--seed/--scheme/--contrast/--mode/--retheme)
 │   ├── wp-colors           # Fast matugen --show-source-colors JSON extractor (shared thumb cache)
-│   └── game-run            # Per-process GameMode + NTSYNC + PRIME offload (--hud/--wayland/--hdr/--no-sync)
+│   ├── game-run            # Per-process GameMode + NTSYNC + PRIME offload + MangoHud trace
+│   ├── izanagi-game-profile # Per-game compositor profiles and trace preference
+│   └── izanagi-game-report  # Live GPU/thermal and latest MangoHud session summary
 ├── assets/
 │   ├── fonts/              # 0xProto Nerd Font
 │   └── wallpapers/         # Bundled wallpapers
@@ -33,11 +35,12 @@ Izanagi/
 
 - **Top Bar (`bar/`):**
   - Left: workspace pills (`40×20` active pill, `20×20` occupied circle)
-  - Center: **`BarIsland`** — switches automatically between idle clock, native `Quickshell.Services.Mpris` media control (`Title · Artist`, album art, live waveform, prev/play-pause/next), and Game Mode HUD (`GAME | 144Hz VRR | <temp>°C <util>%`)
+  - Center: **`BarIsland`** — switches automatically between idle clock, native `Quickshell.Services.Mpris` media control (`Title · Artist`, album art, live waveform, prev/play-pause/next), and Game Mode HUD (`GAME | actual refresh rate/profile | <temp>°C <util>%`)
   - Right: `REC` (click stops `wf-recorder`) / active mic privacy indicator, expandable tray with persistent pinning (`~/.local/state/izanagi/tray_pinned.json`), status capsule (volume, brightness, WiFi, Bluetooth, battery), notifications bell + unread dot, power button
   - **Direct bar right-clicks:** volume = mute · brightness = Night Light · WiFi = radio · Bluetooth = power · battery = Caffeine · bell = DND
+  - **Game Center:** per-game Stable / Adaptive Sync / Low Latency / HDR profiles, live GPU/CPU thermals and VRAM headroom, MangoHud frame trace and latest session summary
 - **Control Center (`menus/ControlCenter.qml` + lazy-loaded `menus/cc/*.qml`):**
-  - 10 lazy-loaded tabs: `Home`, `Power` (Lock / Log Out / Reboot / Shutdown), `Audio` (with `pactl` Output/Input device pickers), `Display` (brightness, `hyprsunset`, connected monitors & Extend/Mirror/Internal/External switcher), **`Palette`** (Matugen 4.2 seed swatches, scheme, contrast, Dark/Smart/Light mode), `System`, `WiFi`, `Bluetooth`, `Calendar`, `Notifications`
+  - 11 lazy-loaded tabs: `Home`, `Power` (Lock / Log Out / Reboot / Shutdown), `Audio` (with `pactl` Output/Input device pickers), `Display` (brightness, `hyprsunset`, connected monitors & Extend/Mirror/Internal/External switcher), **`Palette`** (Matugen 4.2 seed swatches, scheme, contrast, Dark/Smart/Light mode), **`Game Center`** (per-game pacing/HDR profiles, thermals, VRAM headroom, MangoHud session traces), `System`, `WiFi`, `Bluetooth`, `Calendar`, `Notifications`
   - Clean adaptive **Dark & Light** Material You surfaces (`Theme.isDarkPalette`)
 - **Command Palette (`overlays/Launcher.qml`):**
   - `Apps`, `> Actions`, `= Calc`, `@ Windows`, `# Colors` prefix modes (`Tab` or prefix)

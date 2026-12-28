@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/izanagi"
-state_file="$state_dir/palette.json"
-mkdir -p "$state_dir" "$HOME/.config/hypr"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/izanagi"
+STATE_FILE="$STATE_DIR/palette.json"
+mkdir -p "$STATE_DIR" "$HOME/.config/hypr"
 
 wp=""
 retheme=0
@@ -12,22 +12,24 @@ scheme=""
 contrast=""
 mode=""
 
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --retheme) retheme=1; shift ;;
-        --seed) seed="${2:-}"; shift 2 ;;
-        --scheme) scheme="${2:-}"; shift 2 ;;
-        --contrast) contrast="${2:-}"; shift 2 ;;
-        --mode) mode="${2:-}"; shift 2 ;;
-        --) shift; [ $# -gt 0 ] && wp="$1"; break ;;
-        -*) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
-        *) wp="$1"; shift ;;
-    esac
-done
+parse_args() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --retheme) retheme=1; shift ;;
+            --seed) [ $# -ge 2 ] || { printf 'Option --seed requires a value\n' >&2; exit 2; }; seed="$2"; shift 2 ;;
+            --scheme) [ $# -ge 2 ] || { printf 'Option --scheme requires a value\n' >&2; exit 2; }; scheme="$2"; shift 2 ;;
+            --contrast) [ $# -ge 2 ] || { printf 'Option --contrast requires a value\n' >&2; exit 2; }; contrast="$2"; shift 2 ;;
+            --mode) [ $# -ge 2 ] || { printf 'Option --mode requires a value\n' >&2; exit 2; }; mode="$2"; shift 2 ;;
+            --) shift; [ $# -gt 0 ] && wp="$1"; break ;;
+            -*) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
+            *) wp="$1"; shift ;;
+        esac
+    done
+}
 
-# Load persisted palette prefs as defaults
-read -r cur_wp cur_seed cur_scheme cur_contrast cur_mode < <(
-    python3 - "$state_file" <<'PY' 2>/dev/null || printf -- '-\t0\tscheme-smart\t0.0\tdark\n'
+load_defaults() {
+    read -r cur_wp cur_seed cur_scheme cur_contrast cur_mode < <(
+        python3 - "$STATE_FILE" <<'PY' 2>/dev/null || printf -- '-\t0\tscheme-smart\t0.0\tdark\n'
 import json, sys
 try:
     d = json.load(open(sys.argv[1]))
@@ -42,24 +44,14 @@ print(
     sep="\t",
 )
 PY
-)
-[ "$cur_wp" = "-" ] && cur_wp=""
+    )
+    if [ "$cur_wp" = "-" ]; then
+        cur_wp=""
+    fi
+}
 
-if [ "$retheme" -eq 1 ] && [ -z "$wp" ]; then
-    wp="$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' "$HOME/.config/hypr/hyprpaper.conf" 2>/dev/null | head -n1 || true)"
-    wp="${wp/#\~/$HOME}"
-    [ -z "$wp" ] && wp="$cur_wp"
-fi
-
-[ -n "$wp" ] && [ -f "$wp" ] || { printf 'Usage: %s /path/to/wallpaper [--seed N] [--scheme NAME] [--contrast VAL] [--mode MODE]\n' "$0" >&2; exit 2; }
-wp="$(readlink -f "$wp")"
-seed="${seed:-${cur_seed:-0}}"
-scheme="${scheme:-${cur_scheme:-scheme-smart}}"
-contrast="${contrast:-${cur_contrast:-0.0}}"
-mode="${mode:-${cur_mode:-dark}}"
-
-# Persist current state atomically
-python3 - "$state_file" "$wp" "$seed" "$scheme" "$contrast" "$mode" <<'PY'
+save_state() {
+    python3 - "$STATE_FILE" "$wp" "$seed" "$scheme" "$contrast" "$mode" <<'PY'
 import json, os, sys
 path, wp, seed, scheme, contrast, mode = sys.argv[1:7]
 data = {
@@ -74,11 +66,12 @@ with open(tmp, "w") as f:
     json.dump(data, f, indent=2)
 os.replace(tmp, path)
 PY
+}
 
-# Apply wallpaper immediately (auto-frame portrait/square images with blurred ambient backdrop)
-if [ "$retheme" -eq 0 ]; then
-    display_wp="$wp"
-    mw=1920; mh=1080
+resolve_display_wallpaper() {
+    local display_wp="$1"
+    local mw=1920 mh=1080 iw=0 ih=0
+
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
         read -r mw mh < <(hyprctl monitors -j 2>/dev/null | python3 -c '
 import json,sys
@@ -90,47 +83,56 @@ except Exception:
     print(1920, 1080)
 ')
     fi
-    iw=0; ih=0
+
     if command -v vipsheader >/dev/null 2>&1; then
-        iw="$(vipsheader -f width "$wp" 2>/dev/null || echo 0)"
-        ih="$(vipsheader -f height "$wp" 2>/dev/null || echo 0)"
+        iw="$(vipsheader -f width "$display_wp" 2>/dev/null || echo 0)"
+        ih="$(vipsheader -f height "$display_wp" 2>/dev/null || echo 0)"
     elif command -v magick >/dev/null 2>&1; then
-        read -r iw ih < <(magick identify -format '%w %h' "$wp" 2>/dev/null || echo "0 0")
+        read -r iw ih < <(magick identify -format '%w %h' "$display_wp" 2>/dev/null || echo "0 0")
     fi
-    # Portrait or near-square (ratio < 1.15): compose uncropped over blurred ambient fill
+
     if [ "${iw:-0}" -gt 0 ] && [ "${ih:-0}" -gt 0 ] && [ $((iw * 100)) -lt $((ih * 115)) ] && command -v magick >/dev/null 2>&1; then
-        frame_dir="${XDG_CACHE_HOME:-$HOME/.cache}/izanagi/wp-framed"
+        local frame_dir="${XDG_CACHE_HOME:-$HOME/.cache}/izanagi/wp-framed"
         mkdir -p "$frame_dir"
-        fkey="$(printf "%s:%s:%sx%s" "$wp" "$(stat -c %Y "$wp" 2>/dev/null || echo 0)" "$mw" "$mh" | sha256sum | cut -d" " -f1)"
+        local fkey framed
+        fkey="$(printf "%s:%s:%sx%s" "$display_wp" "$(stat -c %Y "$display_wp" 2>/dev/null || echo 0)" "$mw" "$mh" | sha256sum | cut -d" " -f1)"
         framed="$frame_dir/$fkey.jpg"
         if [ ! -f "$framed" ]; then
             magick \
-                \( "$wp" -auto-orient -resize "${mw}x${mh}^" -gravity center -extent "${mw}x${mh}" \
+                \( "$display_wp" -auto-orient -resize "${mw}x${mh}^" -gravity center -extent "${mw}x${mh}" \
                    -resize 240x135\! -blur 0x8 -resize "${mw}x${mh}\!" -modulate 66,112,100 \) \
-                \( "$wp" -auto-orient -resize "${mw}x${mh}" \
+                \( "$display_wp" -auto-orient -resize "${mw}x${mh}" \
                    \( +clone -background black -shadow 55x24+0+0 \) +swap -background none -layers merge +repage \) \
                 -gravity center -composite -quality 92 "$framed" >/dev/null 2>&1 || rm -f "$framed"
         fi
-        [ -f "$framed" ] && display_wp="$framed"
+        if [ -f "$framed" ]; then
+            display_wp="$framed"
+        fi
     fi
 
+    printf '%s\n' "$display_wp"
+}
+
+apply_hyprpaper() {
+    local display_wp="$1"
+    ln -sfn "$display_wp" "$STATE_DIR/current-wallpaper"
     cat > "$HOME/.config/hypr/hyprpaper.conf" <<EOF
 splash = false
 ipc = true
 
 wallpaper {
     monitor =
-    path = $display_wp
+    path = ~/.local/state/izanagi/current-wallpaper
     fit_mode = cover
 }
 EOF
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
         hyprctl hyprpaper wallpaper ",$display_wp,cover" >/dev/null 2>&1 || true
     fi
-fi
+}
 
-# Extract colors in background using persistent 256px thumbnail cache
-if command -v matugen >/dev/null 2>&1; then
+run_matugen_async() {
+    command -v matugen >/dev/null 2>&1 || return 0
     setsid -f bash -c '
         wp="$1"; seed="$2"; scheme="$3"; contrast="$4"; mode="$5"
         cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/izanagi/wp-thumbs"
@@ -162,4 +164,32 @@ if command -v matugen >/dev/null 2>&1; then
         fi
         command -v apex9-rgb >/dev/null 2>&1 && apex9-rgb matugen --sync >/dev/null 2>&1 || true
     ' _ "$wp" "$seed" "$scheme" "$contrast" "$mode" </dev/null >/dev/null 2>&1
+}
+
+parse_args "$@"
+load_defaults
+
+if [ "$retheme" -eq 1 ] && [ -z "$wp" ]; then
+    if [ -n "$cur_wp" ] && [ -f "$cur_wp" ]; then
+        wp="$cur_wp"
+    else
+        wp="$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' "$HOME/.config/hypr/hyprpaper.conf" 2>/dev/null | head -n1 || true)"
+        case "$wp" in
+            "~/"*) wp="$HOME/${wp#~/}" ;;
+        esac
+    fi
 fi
+
+[ -n "$wp" ] && [ -f "$wp" ] || { printf 'Usage: %s /path/to/wallpaper [--seed N] [--scheme NAME] [--contrast VAL] [--mode MODE]\n' "$0" >&2; exit 2; }
+wp="$(readlink -f "$wp")"
+seed="${seed:-${cur_seed:-0}}"
+scheme="${scheme:-${cur_scheme:-scheme-smart}}"
+contrast="${contrast:-${cur_contrast:-0.0}}"
+mode="${mode:-${cur_mode:-dark}}"
+
+save_state
+if [ "$retheme" -eq 0 ]; then
+    display_wp="$(resolve_display_wallpaper "$wp")"
+    apply_hyprpaper "$display_wp"
+fi
+run_matugen_async

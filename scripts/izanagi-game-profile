@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Manage per-game Hyprland profiles and optional MangoHud session tracing."""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+PROFILES = {"stable", "adaptive", "latency", "hdr"}
+STATE = os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state"))
+ROOT = os.path.join(STATE, "izanagi")
+DEFAULT = os.path.join(ROOT, "game-profile-default")
+MAP = os.path.join(ROOT, "game-profiles.tsv")
+TRACE = os.path.join(ROOT, "game-trace")
+
+
+def atomic_write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".izanagi-game-", dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(data)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def get_default():
+    try:
+        value = open(DEFAULT, encoding="utf-8").read().strip()
+    except OSError:
+        return "stable"
+    return value if value in PROFILES else "stable"
+
+
+def get_profile(cls=""):
+    if cls:
+        try:
+            with open(MAP, encoding="utf-8") as handle:
+                for line in handle:
+                    key, sep, value = line.rstrip("\n").partition("\t")
+                    if sep and key == cls and value in PROFILES:
+                        return value
+        except OSError:
+            pass
+    return get_default()
+
+
+def apply_profile(name):
+    result = subprocess.run(
+        ["hyprctl", "eval", f"IZ_GAMEMODE.setProfile('{name}')"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def main(args):
+    if not args:
+        raise SystemExit("usage: izanagi-game-profile get [class] | set <class> <profile> | current <profile> | trace on|off|status")
+    command = args[0]
+    if command == "get":
+        print(get_profile(args[1] if len(args) > 1 else ""))
+        return 0
+    if command == "current" and len(args) == 2:
+        name = args[1]
+        if name not in PROFILES:
+            raise SystemExit("profile must be stable, adaptive, latency, or hdr")
+        atomic_write(DEFAULT, name + "\n")
+        apply_profile(name)
+        return 0
+    if command == "set" and len(args) == 3:
+        cls, name = args[1:]
+        if name not in PROFILES:
+            raise SystemExit("profile must be stable, adaptive, latency, or hdr")
+        if not cls or re.search(r"[\t\r\n]", cls):
+            raise SystemExit("a valid active window class is required")
+        rows = {}
+        try:
+            with open(MAP, encoding="utf-8") as handle:
+                for line in handle:
+                    key, sep, value = line.rstrip("\n").partition("\t")
+                    if sep and key and value in PROFILES:
+                        rows[key] = value
+        except OSError:
+            pass
+        rows[cls] = name
+        atomic_write(MAP, "".join(f"{key}\t{value}\n" for key, value in sorted(rows.items())))
+        atomic_write(DEFAULT, name + "\n")
+        apply_profile(name)
+        return 0
+    if command == "trace" and len(args) == 2:
+        mode = args[1]
+        if mode == "status":
+            try:
+                print("on" if open(TRACE, encoding="utf-8").read().strip() == "1" else "off")
+            except OSError:
+                print("off")
+            return 0
+        if mode not in {"on", "off"}:
+            raise SystemExit("trace mode must be on, off, or status")
+        atomic_write(TRACE, "1\n" if mode == "on" else "0\n")
+        print(mode)
+        return 0
+    raise SystemExit("invalid profile command")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

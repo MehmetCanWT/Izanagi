@@ -8,7 +8,7 @@ import "../../components"
 ColumnLayout {
     id: tab
     required property var cc
-    spacing: 12
+    spacing: Theme.spaceMd
 
     property var swatches: []
     property int seedIdx: 0
@@ -25,15 +25,14 @@ ColumnLayout {
     ]
 
     function applyPalette() {
-        applyProc.command = [
+        Quickshell.execDetached([
             Quickshell.env("HOME") + "/.local/bin/apply-wallpaper",
             "--retheme",
             "--seed", String(tab.seedIdx),
             "--scheme", tab.scheme,
             "--contrast", tab.contrast.toFixed(2),
             "--mode", tab.mode
-        ]
-        applyProc.running = true
+        ])
     }
 
     FileView {
@@ -73,70 +72,59 @@ ColumnLayout {
         onTriggered: tab.applyPalette()
     }
 
-    // Seed swatches extracted from active wallpaper via matugen
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 84
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
+    // Seed swatches
+    SurfaceCard {
+        padH: Theme.padMd
+        padV: Theme.padMd
+        contentSpacing: Theme.spaceSm
 
-        ColumnLayout {
-            anchors { fill: parent; margins: 12 }
-            spacing: 8
-            RowLayout {
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spaceSm
+            Text {
+                text: "Seed Color"
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontMd
+                font.weight: Font.Medium
+                color: Theme.fgDim
                 Layout.fillWidth: true
-                Text {
-                    text: "Seed Color"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 12
-                    color: Theme.fgDim
+                Layout.alignment: Qt.AlignVCenter
+            }
+            PillButton {
+                icon: "󰈊"
+                hPad: 8
+                minHeight: 26
+                onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/pick-color"])
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spaceSm
+            Repeater {
+                model: tab.swatches
+                delegate: Rectangle {
+                    required property string modelData
+                    required property int index
+                    readonly property bool sel: tab.seedIdx === index
                     Layout.fillWidth: true
-                }
-                Rectangle {
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 22
-                    radius: 7
-                    color: Theme.surfaceContainerHigh
-                    border.width: 1
-                    border.color: Theme.outlineVariant
-                    Text { anchors.centerIn: parent; text: "󰈊"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.primary }
+                    Layout.preferredHeight: 34
+                    radius: Theme.radiusSm + 2
+                    color: modelData
+                    border.width: sel ? 2 : 1
+                    border.color: sel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.22)
+                    Text {
+                        visible: sel
+                        anchors.centerIn: parent
+                        text: "󰄬"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 14
+                        color: (Qt.color(modelData).hslLightness > 0.58) ? "#11111b" : "#ffffff"
+                    }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/pick-color"])
-                    }
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                Repeater {
-                    model: tab.swatches
-                    delegate: Rectangle {
-                        required property string modelData
-                        required property int index
-                        readonly property bool sel: tab.seedIdx === index
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 34
-                        radius: 10
-                        color: modelData
-                        border.width: sel ? 2 : 1
-                        border.color: sel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.22)
-                        Text {
-                            visible: sel
-                            anchors.centerIn: parent
-                            text: "󰄬"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 14
-                            color: (Qt.color(modelData).hslLightness > 0.58) ? "#11111b" : "#ffffff"
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { tab.seedIdx = index; tab.applyPalette() }
-                        }
+                        onClicked: { tab.seedIdx = index; tab.applyPalette() }
                     }
                 }
             }
@@ -144,119 +132,86 @@ ColumnLayout {
     }
 
     // Scheme selector
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 72
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
+    SurfaceCard {
+        padH: Theme.padMd
+        padV: Theme.padMd
+        contentSpacing: Theme.spaceSm
 
-        ColumnLayout {
-            anchors { fill: parent; margins: 12 }
-            spacing: 8
-            Text {
-                text: "Scheme"
-                font.family: Theme.fontFamily
-                font.pixelSize: 12
-                color: Theme.fgDim
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 5
-                Repeater {
-                    model: tab.schemes
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property bool sel: tab.scheme === modelData.id
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 28
-                        radius: 8
-                        color: sel ? Theme.primary : Theme.surfaceContainerHigh
-                        Text {
-                            anchors.centerIn: parent
-                            text: modelData.label
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: sel ? Font.DemiBold : Font.Normal
-                            color: sel ? Theme.fgOnPrimary : Theme.fg
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { tab.scheme = modelData.id; tab.applyPalette() }
-                        }
-                    }
+        Text {
+            text: "Scheme"
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontMd
+            font.weight: Font.Medium
+            color: Theme.fgDim
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: width < 340 ? 3 : 5
+            rowSpacing: Theme.spaceSm - 2
+            columnSpacing: Theme.spaceSm - 2
+            Repeater {
+                model: tab.schemes
+                delegate: PillButton {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    text: modelData.label
+                    active: tab.scheme === modelData.id
+                    hPad: 6
+                    onClicked: { tab.scheme = modelData.id; tab.applyPalette() }
                 }
             }
         }
     }
 
     // Contrast & Mode
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 112
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
+    SurfaceCard {
+        padH: Theme.padMd
+        padV: Theme.padMd
+        contentSpacing: Theme.spaceMd
 
-        ColumnLayout {
-            anchors { fill: parent; margins: 12 }
-            spacing: 10
+        RowLayout {
+            Layout.fillWidth: true
+            Text { text: "Contrast"; font.family: Theme.fontFamily; font.pixelSize: Theme.fontMd; color: Theme.fgDim; Layout.fillWidth: true }
+            Text { text: tab.contrast.toFixed(2); font.family: Theme.fontFamily; font.pixelSize: Theme.fontMd; font.bold: true; color: Theme.primary }
+        }
 
-            RowLayout {
-                Layout.fillWidth: true
-                Text { text: "Contrast"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim; Layout.fillWidth: true }
-                Text { text: tab.contrast.toFixed(2); font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.primary }
+        SliderBar {
+            minValue: -40
+            maxValue: 80
+            value: Math.round(tab.contrast * 100)
+            onDraggingChanged: tab.cc.sliderDragging = dragging
+            onMoved: (v) => {
+                tab.contrast = Math.round(v / 5) * 0.05
+                applyDebounce.restart()
             }
+        }
 
-            SliderBar {
-                Layout.fillWidth: true
-                minValue: -40
-                maxValue: 80
-                value: Math.round(tab.contrast * 100)
-                onMoved: (v) => {
-                    tab.contrast = Math.round(v / 5) * 0.05
-                    applyDebounce.restart()
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                Repeater {
-                    model: [{ id: "dark", label: "Dark" }, { id: "smart", label: "Smart" }, { id: "light", label: "Light" }]
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property bool sel: tab.mode === modelData.id
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 28
-                        radius: 8
-                        color: sel ? Theme.primary : Theme.surfaceContainerHigh
-                        Text {
-                            anchors.centerIn: parent
-                            text: modelData.label
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: sel ? Font.DemiBold : Font.Normal
-                            color: sel ? Theme.fgOnPrimary : Theme.fg
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { tab.mode = modelData.id; tab.applyPalette() }
-                        }
-                    }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spaceSm - 2
+            Repeater {
+                model: [{ id: "dark", label: "Dark" }, { id: "smart", label: "Smart" }, { id: "light", label: "Light" }]
+                delegate: PillButton {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    text: modelData.label
+                    active: tab.mode === modelData.id
+                    onClicked: { tab.mode = modelData.id; tab.applyPalette() }
                 }
             }
         }
     }
 
     // Live token preview strip
-    RowLayout {
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 8
+        columns: width < 340 ? 2 : 4
+        rowSpacing: Theme.spaceSm
+        columnSpacing: Theme.spaceSm
+
         Repeater {
             model: [
                 { label: "Primary", col: Theme.primary },
@@ -264,23 +219,38 @@ ColumnLayout {
                 { label: "Tertiary", col: Theme.tertiary },
                 { label: "Surface", col: Theme.surfaceContainerHigh }
             ]
-            delegate: Rectangle {
+            delegate: SurfaceCard {
                 required property var modelData
-                Layout.fillWidth: true
-                Layout.preferredHeight: 36
-                radius: 10
-                color: Theme.ccCardBg
-                border.width: 1
-                border.color: Theme.ccCardBorder
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 44
+                padH: Theme.padSm
+                padV: Theme.padSm - 1
+                radius: Theme.radiusSm + 2
+
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                    Layout.fillWidth: true
                     spacing: 6
-                    Rectangle { Layout.preferredWidth: 12; Layout.preferredHeight: 12; radius: 6; color: modelData.col; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.25) }
-                    Text { text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Item { Layout.fillWidth: true }
+                    Rectangle {
+                        Layout.preferredWidth: 11
+                        Layout.preferredHeight: 11
+                        Layout.alignment: Qt.AlignVCenter
+                        radius: 6
+                        color: modelData.col
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.25)
+                    }
+                    Text {
+                        text: modelData.label
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSm
+                        color: Theme.fg
+                        elide: Text.ElideRight
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                    Item { Layout.fillWidth: true }
                 }
             }
         }
     }
-
-    Item { Layout.fillHeight: true }
 }

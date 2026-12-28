@@ -3,9 +3,14 @@
 hl.on("hyprland.start", function()
     -- Batch one-shot session init into one shell call to cut startup forks
     hl.exec_cmd([[sh -c '
+        dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP DISPLAY GNOME_KEYRING_CONTROL SSH_AUTH_SOCK
         dbus-update-activation-environment --systemd --all
-        command -v gnome-keyring-daemon >/dev/null 2>&1 && gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true
-        systemctl --user cat hyprpolkitagent >/dev/null 2>&1 && systemctl --user start hyprpolkitagent || true
+        if systemctl --user cat gnome-keyring-daemon.socket >/dev/null 2>&1; then
+            systemctl --user start gnome-keyring-daemon.socket >/dev/null 2>&1 || true
+        elif command -v gnome-keyring-daemon >/dev/null 2>&1; then
+            eval "$(gnome-keyring-daemon --start --components=pkcs11,secrets 2>/dev/null)" || true
+        fi
+        systemctl --user cat gcr-ssh-agent.socket >/dev/null 2>&1 && systemctl --user start gcr-ssh-agent.socket >/dev/null 2>&1 || true
         gsettings set org.gnome.desktop.wm.preferences button-layout ":"
         gsettings set org.gnome.desktop.interface gtk-enable-primary-paste true
         gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"

@@ -71,35 +71,6 @@ Row {
         return false
     }
 
-    // Drawer toggle chevron
-    Item {
-        visible: trayRow.hasUnpinned()
-        width: 20
-        height: 22
-        anchors.verticalCenter: parent.verticalCenter
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 5
-            color: chevronMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.12) : "transparent"
-            Behavior on color { ColorAnimation { duration: 100 } }
-        }
-        Text {
-            anchors.centerIn: parent
-            text: trayRow.drawerOpen ? "󰅃" : "󰅀"
-            font.family: Theme.fontFamily
-            font.pixelSize: 13
-            color: Theme.fgDim
-        }
-        MouseArea {
-            id: chevronMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: trayRow.drawerOpen = !trayRow.drawerOpen
-        }
-    }
-
     Repeater {
         model: SystemTray.items
         delegate: Item {
@@ -190,6 +161,35 @@ Row {
                     onClicked: trayRow.togglePin(modelData)
                 }
             }
+        }
+    }
+
+    // Drawer toggle chevron pinned on the RIGHT edge so expanding icons leftward NEVER moves it
+    Item {
+        visible: trayRow.hasUnpinned()
+        width: 20
+        height: 22
+        anchors.verticalCenter: parent.verticalCenter
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 5
+            color: chevronMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14) : "transparent"
+            Behavior on color { ColorAnimation { duration: 90 } }
+        }
+        Text {
+            anchors.centerIn: parent
+            text: trayRow.drawerOpen ? "󰅂" : "󰅁"
+            font.family: Theme.fontFamily
+            font.pixelSize: 13
+            color: trayRow.drawerOpen ? Theme.primary : Theme.fg
+        }
+        MouseArea {
+            id: chevronMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: trayRow.drawerOpen = !trayRow.drawerOpen
         }
     }
 }

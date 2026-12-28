@@ -42,11 +42,7 @@ Scope {
         hideTimer.restart()
     }
 
-    Timer {
-        id: hideTimer
-        interval: 1500
-        onTriggered: root.open = false
-    }
+    Timer { id: hideTimer; interval: 1500; onTriggered: root.open = false }
 
     Process {
         id: volProc
@@ -56,8 +52,7 @@ Scope {
                 const s = this.text.trim()
                 const muted = s.indexOf("[MUTED]") !== -1
                 const m = s.match(/Volume:\s*([0-9.]+)/)
-                const pct = m ? Math.round(parseFloat(m[1]) * 100) : 0
-                root.trigger(muted ? "󰖁" : "󰕾", "Volume", pct, muted)
+                root.trigger(muted ? "󰖁" : "󰕾", "Volume", m ? Math.round(parseFloat(m[1]) * 100) : 0, muted)
             }
         }
     }
@@ -70,8 +65,7 @@ Scope {
                 const s = this.text.trim()
                 const muted = s.indexOf("[MUTED]") !== -1
                 const m = s.match(/Volume:\s*([0-9.]+)/)
-                const pct = m ? Math.round(parseFloat(m[1]) * 100) : 0
-                root.trigger(muted ? "󰍭" : "󰍬", "Microphone", pct, muted)
+                root.trigger(muted ? "󰍭" : "󰍬", "Microphone", m ? Math.round(parseFloat(m[1]) * 100) : 0, muted)
             }
         }
     }
@@ -91,8 +85,8 @@ Scope {
         visible: root.open || osdCard.opacity > 0.01
         anchors { bottom: true }
         margins { bottom: 78 }
-        implicitWidth: 268
-        implicitHeight: 56
+        implicitWidth: 276
+        implicitHeight: Math.max(60, (root.kind === "color" ? colorRow.implicitHeight : barRow.implicitHeight) + Theme.padMd * 2)
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
@@ -110,7 +104,7 @@ Scope {
         Rectangle {
             id: osdCard
             anchors.fill: parent
-            radius: 14
+            radius: Theme.radiusMd + 2
             color: Theme.ccPanelBg
             border.width: 1
             border.color: root.muted ? Theme.error : Theme.outlineVariant
@@ -122,60 +116,55 @@ Scope {
             }
             Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
-            // Color picker toast
             RowLayout {
+                id: colorRow
                 visible: root.kind === "color"
-                anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-                spacing: 12
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: Theme.padLg - 2; rightMargin: Theme.padLg - 2 }
+                spacing: Theme.spaceMd
+
                 Rectangle {
-                    Layout.preferredWidth: 30
-                    Layout.preferredHeight: 30
-                    radius: 9
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Theme.radiusSm + 1
                     color: root.swatchHex || "transparent"
                     border.width: 1
                     border.color: Theme.outlineVariant
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 1
-                    Text { text: root.label; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg }
-                    Text { text: "Copied to clipboard"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim }
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 2
+                    Text { text: root.label; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSize; font.bold: true; color: Theme.fg; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Text { text: "Copied to clipboard"; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSm; color: Theme.fgDim; elide: Text.ElideRight; Layout.fillWidth: true }
                 }
             }
 
-            // Volume / Mic / Brightness bar
             RowLayout {
+                id: barRow
                 visible: root.kind === "bar"
-                anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-                spacing: 12
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: Theme.padLg - 2; rightMargin: Theme.padLg - 2 }
+                spacing: Theme.spaceMd
 
                 Text {
                     text: root.icon
                     font.family: Theme.fontFamily
                     font.pixelSize: 18
                     color: root.muted ? Theme.error : Theme.primary
+                    Layout.alignment: Qt.AlignVCenter
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 5
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 6
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Text {
-                            text: root.label
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            color: Theme.fgDim
-                            Layout.fillWidth: true
-                        }
-                        Text {
-                            text: root.muted ? "Muted" : (root.value + "%")
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            font.bold: true
-                            color: Theme.fg
-                        }
+                        Text { text: root.label; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSm; color: Theme.fgDim; Layout.fillWidth: true; elide: Text.ElideRight }
+                        Text { text: root.muted ? "Muted" : (root.value + "%"); font.family: Theme.fontFamily; font.pixelSize: Theme.fontSm; font.bold: true; color: Theme.fg }
                     }
 
                     Rectangle {

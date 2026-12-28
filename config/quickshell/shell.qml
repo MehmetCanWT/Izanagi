@@ -18,7 +18,7 @@ ShellRoot {
                     return true
                 }
             }
-            const menus = [cc, notif, localSendMenu]
+            const menus = [cc, notif, lsMenu, npMenu]
             for (let i = 0; i < menus.length; i++) {
                 if (menus[i] && menus[i].closeMenu()) return true
             }
@@ -32,9 +32,11 @@ ShellRoot {
         notifCount: notif.history.length
         wakeLockOn: cc.caffeineOn
         controlCenter: cc
-        localSendMenu: localSendMenu
+        localSendMenu: lsMenu
+        nowPlayingMenu: npMenu
     }
-    LocalSendMenu { id: localSendMenu }
+    LocalSendMenu { id: lsMenu }
+    NowPlayingMenu { id: npMenu }
     ControlCenter {
         id: cc
         dndOn: notif.dnd
@@ -54,5 +56,4 @@ ShellRoot {
     Dock {}
     WindowSwitcher { id: windowSwitcher }
     PolkitOverlay {}
-    LockScreen {}
 }

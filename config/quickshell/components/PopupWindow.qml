@@ -11,15 +11,27 @@ PanelWindow {
     property int panelWidth: 356
     property int maxPanelHeight: 0
     property bool alignLeft: false
+    property bool alignCenter: false
     property real anchorX: -1
-    property int spacing: 10
+    property int spacing: Theme.spaceMd
+    property int pad: Theme.padLg
     default property alias content: col.data
     signal closeRequested()
 
+    readonly property int resolvedWidth: Math.max(1, Math.min(panelWidth, popup.width - 24))
+    readonly property int panelTop: Theme.barMarginTop + Theme.barHeight + 8
+    readonly property int availableHeight: Math.max(1, popup.height - panelTop - 16)
+    readonly property int contentHeight: col.implicitHeight + pad * 2
+    readonly property int resolvedHeight: {
+        const cap = maxPanelHeight > 0 ? Math.min(maxPanelHeight, availableHeight) : availableHeight
+        return Math.max(1, Math.min(cap, contentHeight))
+    }
+
     readonly property real targetX: {
         const minX = 12
-        const maxX = Math.max(minX, popup.width - panelWidth - 12)
-        if (anchorX >= 0) return Math.max(minX, Math.min(maxX, Math.round(anchorX - panelWidth / 2)))
+        const maxX = Math.max(minX, popup.width - resolvedWidth - 12)
+        if (anchorX >= 0) return Math.max(minX, Math.min(maxX, Math.round(anchorX - resolvedWidth / 2)))
+        if (alignCenter) return Math.max(minX, Math.round((popup.width - resolvedWidth) / 2))
         return alignLeft ? minX : maxX
     }
 
@@ -45,15 +57,14 @@ PanelWindow {
     Rectangle {
         id: card
         x: popup.targetX
-        y: Theme.barMarginTop + Theme.barHeight + 8
-        width: popup.panelWidth
-        height: popup.maxPanelHeight > 0
-            ? Math.min(popup.maxPanelHeight, col.implicitHeight + 32)
-            : (col.implicitHeight + 32)
-        radius: 18
+        y: popup.panelTop
+        width: popup.resolvedWidth
+        height: popup.resolvedHeight
+        radius: Theme.radiusLg + 2
         color: Theme.ccPanelBg
         border.width: 1
         border.color: Theme.outlineVariant
+        clip: true
         focus: popup.open
         opacity: popup.open ? 1.0 : 0.0
         transform: Translate {
@@ -69,8 +80,11 @@ PanelWindow {
         ColumnLayout {
             id: col
             anchors {
-                left: parent.left; right: parent.right; top: parent.top
-                leftMargin: 16; rightMargin: 16; topMargin: 16; bottomMargin: 16
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: popup.pad
+                rightMargin: popup.pad
             }
             spacing: popup.spacing
         }

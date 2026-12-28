@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Per-process game launcher. Never modifies desktop-wide environment.
-# Optional flags (before command or --): --hud --wayland --hdr --no-sync
+# Per-process game launcher. Desktop tuning is opt-in through a named game profile.
+# Optional flags (before command or --): --hud --trace --wayland --hdr --no-sync --profile NAME
 use_sync=1
+use_hud=0
+use_trace=0
+profile=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --hud)     export MANGOHUD=1; shift ;;
+        --hud)     use_hud=1; shift ;;
+        --trace)   use_hud=1; use_trace=1; shift ;;
         --wayland) export PROTON_ENABLE_WAYLAND=1; shift ;;
         --hdr)     export PROTON_ENABLE_HDR=1; shift ;;
         --no-sync) use_sync=0; shift ;;
+        --profile)
+            [ "$#" -ge 2 ] || { echo "game-run: --profile requires a name" >&2; exit 2; }
+            profile="$2"; shift 2 ;;
         --)        shift; break ;;
         -h|--help)
-            printf 'Usage: %s [--hud] [--wayland] [--hdr] [--no-sync] [--] COMMAND [ARG...]\n' "$0" >&2
+            printf 'Usage: %s [--hud|--trace] [--wayland] [--hdr] [--no-sync] [--profile stable|adaptive|latency|hdr] [--] COMMAND [ARG...]\n' "$0" >&2
             exit 0
             ;;
         *) break ;;
@@ -20,8 +27,30 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ "$#" -eq 0 ]; then
-    printf 'Usage: %s [--hud] [--wayland] [--hdr] [--no-sync] [--] COMMAND [ARG...]\n' "$0" >&2
+    printf 'Usage: %s [--hud|--trace] [--wayland] [--hdr] [--no-sync] [--profile stable|adaptive|latency|hdr] [--] COMMAND [ARG...]\n' "$0" >&2
     exit 2
+fi
+
+case "$profile" in
+    "") ;;
+    stable|adaptive|latency|hdr)
+        command -v izanagi-game-profile >/dev/null 2>&1 && izanagi-game-profile current "$profile" || true
+        ;;
+    *) echo "game-run: unknown profile '$profile'" >&2; exit 2 ;;
+esac
+
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+trace_dir="$state_home/izanagi/game-telemetry"
+if [ -f "$state_home/izanagi/game-trace" ] && [ "$(cat "$state_home/izanagi/game-trace" 2>/dev/null)" = "1" ]; then
+    use_trace=1
+    use_hud=1
+fi
+if [ "$use_hud" -eq 1 ]; then
+    export MANGOHUD=1
+fi
+if [ "$use_trace" -eq 1 ]; then
+    mkdir -p "$trace_dir"
+    export MANGOHUD_CONFIG="read_cfg,output_folder=$trace_dir,autostart_log=1,log_interval=100"
 fi
 
 if command -v nvidia-smi >/dev/null 2>&1; then

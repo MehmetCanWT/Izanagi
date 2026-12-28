@@ -13,7 +13,8 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config"
 PKGS=(
     hyprland quickshell matugen hyprlock hypridle hyprpaper hyprsunset hyprpicker
     adw-gtk-theme swayimg jq cliphist wl-clipboard brightnessctl playerctl
-    grim slurp wf-recorder gamemode libvips power-profiles-daemon
+    grim slurp wf-recorder gamemode mangohud libvips power-profiles-daemon
+    gnome-keyring libsecret gcr-4
 )
 if command -v pacman >/dev/null 2>&1; then
     sudo pacman -S --needed "${PKGS[@]}"
@@ -40,12 +41,16 @@ if [ -d "$SCRIPT_DIR/assets/fonts" ]; then
     command -v fc-cache >/dev/null 2>&1 && fc-cache -f || true
 fi
 
-# Install helper scripts
-for script in game-run apply-wallpaper wp-colors pick-color apex9-rgb; do
+# Install helper scripts & Python helper packages
+for script in game-run izanagi-game-profile izanagi-game-report apply-wallpaper wp-colors pick-color apex9-rgb; do
     if [ -f "$SCRIPT_DIR/scripts/$script" ]; then
         install -Dm755 "$SCRIPT_DIR/scripts/$script" "$HOME/.local/bin/$script"
     fi
 done
+if [ -d "$SCRIPT_DIR/scripts/apex9" ]; then
+    mkdir -p "$HOME/.local/lib/izanagi/apex9"
+    cp -f "$SCRIPT_DIR/scripts/apex9/"*.py "$HOME/.local/lib/izanagi/apex9/"
+fi
 
 # Keep laptop awake when lid closes (only on systems with a lid/battery)
 if [ -d /proc/acpi/button/lid ] && [ -f "$SCRIPT_DIR/config/systemd/logind.conf.d/90-izanagi-lid.conf" ]; then
@@ -71,6 +76,7 @@ link_config "$SCRIPT_DIR/config/swayimg"    "$HOME/.config/swayimg"
 link_config "$SCRIPT_DIR/config/hypr"       "$HOME/.config/hypr"
 link_config "$SCRIPT_DIR/config/quickshell" "$HOME/.config/quickshell"
 link_config "$SCRIPT_DIR/config/matugen"    "$HOME/.config/matugen"
+link_config "$SCRIPT_DIR/config/mangohud"   "$HOME/.config/MangoHud"
 
 mkdir -p "$HOME/.config/ghostty" "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.config/luciole" "$HOME/.config/xdg-desktop-portal"
 link_config "$SCRIPT_DIR/config/ghostty/config.ghostty" "$HOME/.config/ghostty/config.ghostty"
@@ -80,9 +86,11 @@ link_config "$SCRIPT_DIR/config/gtk-4.0/settings.ini"   "$HOME/.config/gtk-4.0/s
 link_config "$SCRIPT_DIR/config/gtk-4.0/gtk.css"        "$HOME/.config/gtk-4.0/gtk.css"
 link_config "$SCRIPT_DIR/config/xdg-desktop-portal/hyprland-portals.conf" "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf"
 
-# Enable power-profiles-daemon and NVIDIA sleep services when applicable
+# Enable power-profiles-daemon, GNOME Keyring user sockets, and NVIDIA sleep services when applicable
 if command -v systemctl >/dev/null 2>&1; then
     sudo systemctl enable --now power-profiles-daemon >/dev/null 2>&1 || true
+    systemctl --user enable --now gnome-keyring-daemon.socket >/dev/null 2>&1 || true
+    systemctl --user enable --now gcr-ssh-agent.socket >/dev/null 2>&1 || true
     if lspci 2>/dev/null | grep -qi nvidia; then
         sudo systemctl enable nvidia-suspend nvidia-hibernate nvidia-resume >/dev/null 2>&1 || true
     fi

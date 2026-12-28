@@ -10,44 +10,52 @@ Scope {
         precision: SystemClock.Minutes
     }
 
+    readonly property var timeLocale: {
+        const raw = (Quickshell.env("LC_TIME") || Quickshell.env("LANG") || "").split(".")[0]
+        return raw ? Qt.locale(raw) : Qt.locale()
+    }
+
     PanelWindow {
         anchors { top: true; left: true }
-        margins { top: 52; left: 28 }
-        implicitWidth: col.implicitWidth
-        implicitHeight: col.implicitHeight
+        margins { top: Theme.barHeight + Theme.barMarginTop + 22; left: 28 }
+        implicitWidth: col.implicitWidth + 12
+        implicitHeight: col.implicitHeight + 8
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.exclusiveZone: -1
 
         ColumnLayout {
             id: col
-            spacing: 2
+            anchors { left: parent.left; top: parent.top; leftMargin: 4; topMargin: 2 }
+            spacing: 4
 
             Text {
-                text: Qt.formatDateTime(clock.date, "HH:mm")
+                text: timeLocale.toString(clock.date, "HH:mm")
                 font.family: Theme.fontFamily
-                font.pixelSize: 64
+                font.pixelSize: 66
                 font.bold: true
                 color: Theme.isDarkPalette ? "#ffffff" : Theme.fg
                 style: Text.Outline
-                styleColor: Theme.isDarkPalette ? "#66000000" : "#55ffffff"
+                styleColor: Theme.isDarkPalette ? "#b3000000" : "#80ffffff"
             }
 
             RowLayout {
                 spacing: 8
                 Rectangle {
-                    Layout.preferredWidth: 24
+                    Layout.preferredWidth: 26
                     Layout.preferredHeight: 3
+                    Layout.alignment: Qt.AlignVCenter
                     radius: 2
                     color: Theme.primary
                 }
                 Text {
-                    text: Qt.formatDateTime(clock.date, "dddd, dd MMMM")
+                    text: timeLocale.toString(clock.date, "dddd, dd MMMM yyyy")
                     font.family: Theme.fontFamily
                     font.pixelSize: 15
+                    font.weight: Font.DemiBold
                     color: Theme.primary
                     style: Text.Outline
-                    styleColor: Theme.isDarkPalette ? "#88000000" : "#66ffffff"
+                    styleColor: Theme.isDarkPalette ? "#cc000000" : "#80ffffff"
                 }
             }
         }

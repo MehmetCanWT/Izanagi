@@ -8,7 +8,7 @@ import "../../components"
 ColumnLayout {
     id: tab
     required property var cc
-    spacing: 10
+    spacing: Theme.spaceMd
 
     property var monitors: []
 
@@ -60,150 +60,169 @@ ColumnLayout {
     }
     Timer { id: monRefresh; interval: 350; onTriggered: monProc.running = true }
 
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 84
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
+    SurfaceCard {
+        padH: Theme.padMd + 2
+        padV: Theme.padMd
+        contentSpacing: Theme.spaceSm
 
-        ColumnLayout {
-            anchors { fill: parent; margins: 14 }
-            spacing: 8
-            RowLayout {
-                Layout.fillWidth: true
-                Text { text: "󰖨  Brightness"; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true }
-                Text { text: cc.brightPct + "%"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim }
-            }
-            SliderBar {
-                minValue: 1
-                maxValue: 100
-                value: cc.brightPct
-                fillColor: Theme.primary
-                onMoved: (v) => cc.setBrightness(v)
-            }
-        }
-    }
-
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 138
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
-
-        ColumnLayout {
-            anchors { fill: parent; margins: 14 }
-            spacing: 8
-            RowLayout {
-                Layout.fillWidth: true
-                Text { text: "󰖔  Blue Light Filter"; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true }
-                Text { text: cc.nightLightOn ? cc.nightTemp + "K" : "Off · " + cc.nightTemp + "K"; font.family: Theme.fontFamily; font.pixelSize: 11; color: cc.nightLightOn ? Theme.primary : Theme.fgDim }
-                TogglePill { active: cc.nightLightOn; onToggled: cc.setNightLight(!cc.nightLightOn, cc.nightTemp) }
-            }
-            SliderBar {
-                minValue: 2000
-                maxValue: 6500
-                value: cc.nightTemp
-                fillColor: Theme.tertiary
-                onMoved: (v) => {
-                    const t = Math.max(2000, Math.min(6500, Math.round(v / 50) * 50))
-                    cc.nightTemp = t
-                    cc.nightLightOn = true
-                    cc.guardKey("nl", 1500)
-                    nlDebounce.pendingTemp = t
-                    nlDebounce.restart()
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                Repeater {
-                    model: [2700, 3500, 4500, 5500]
-                    delegate: Rectangle {
-                        required property int modelData
-                        readonly property bool sel: cc.nightLightOn && Math.abs(cc.nightTemp - modelData) <= 50
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 28
-                        radius: 8
-                        color: sel ? Theme.primary : Theme.surfaceContainerHigh
-                        border.width: 1
-                        border.color: sel ? Theme.ccActiveBorder : Theme.ccCardBorder
-                        Text { anchors.centerIn: parent; text: modelData + "K"; font.family: Theme.fontFamily; font.pixelSize: 11; color: sel ? Theme.fgOnPrimary : Theme.fg }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.setNightLight(true, modelData) }
-                    }
-                }
-            }
-        }
-    }
-
-    // Connected monitors & multi-monitor quick layout switcher
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: monCol.implicitHeight + 24
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
-
-        ColumnLayout {
-            id: monCol
-            anchors { fill: parent; margins: 12 }
-            spacing: 8
-
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spaceSm
             Text {
-                text: "󰍹  Monitors (" + tab.monitors.length + ")"
+                text: "󰖨  Brightness"
                 font.family: Theme.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: Theme.fontSize
                 font.bold: true
                 color: Theme.fg
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                elide: Text.ElideRight
             }
+            Text {
+                text: tab.cc.brightPct + "%"
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontMd
+                color: Theme.fgDim
+            }
+        }
+
+        SliderBar {
+            minValue: 1
+            maxValue: 100
+            value: tab.cc.brightPct
+            fillColor: Theme.primary
+            onDraggingChanged: tab.cc.sliderDragging = dragging
+            onMoved: (v) => tab.cc.setBrightness(v, false)
+            onCommitted: (v) => tab.cc.setBrightness(v, true)
+        }
+    }
+
+    SurfaceCard {
+        padH: Theme.padMd + 2
+        padV: Theme.padMd
+        contentSpacing: Theme.spaceSm + 2
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spaceSm
+            Text {
+                text: "󰖔  Blue Light Filter"
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+                font.bold: true
+                color: Theme.fg
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                elide: Text.ElideRight
+            }
+            Text {
+                text: tab.cc.nightLightOn ? tab.cc.nightTemp + "K" : "Off · " + tab.cc.nightTemp + "K"
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSm
+                color: tab.cc.nightLightOn ? Theme.primary : Theme.fgDim
+            }
+            TogglePill {
+                active: tab.cc.nightLightOn
+                onToggled: tab.cc.setNightLight(!tab.cc.nightLightOn, tab.cc.nightTemp)
+            }
+        }
+
+        SliderBar {
+            minValue: 2000
+            maxValue: 6500
+            value: tab.cc.nightTemp
+            fillColor: Theme.tertiary
+            onDraggingChanged: tab.cc.sliderDragging = dragging
+            onMoved: (v) => {
+                const t = Math.max(2000, Math.min(6500, Math.round(v / 50) * 50))
+                tab.cc.nightTemp = t
+                tab.cc.nightLightOn = true
+                tab.cc.guardKey("nl", 1500)
+                nlDebounce.pendingTemp = t
+                nlDebounce.restart()
+            }
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: width < 280 ? 2 : 4
+            rowSpacing: Theme.spaceSm - 2
+            columnSpacing: Theme.spaceSm - 2
 
             Repeater {
-                model: tab.monitors
-                delegate: RowLayout {
-                    required property var modelData
+                model: [2700, 3500, 4500, 5500]
+                delegate: PillButton {
+                    required property int modelData
                     Layout.fillWidth: true
-                    Text {
-                        text: (modelData.name || "?") + (modelData.disabled ? " (off)" : "")
-                        font.family: Theme.fontFamily; font.pixelSize: 11; color: modelData.disabled ? Theme.fgDim : Theme.primary
-                        Layout.fillWidth: true
-                    }
-                    Text {
-                        text: (modelData.width || 0) + "×" + (modelData.height || 0) + " @ " + Math.round(modelData.refreshRate || 0) + "Hz"
-                        font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fgDim
-                    }
-                }
-            }
-
-            RowLayout {
-                visible: tab.monitors.length >= 2
-                Layout.fillWidth: true
-                spacing: 6
-                Repeater {
-                    model: [
-                        { id: "extend", label: "Extend" },
-                        { id: "mirror", label: "Mirror" },
-                        { id: "internal", label: "Internal" },
-                        { id: "external", label: "External" }
-                    ]
-                    delegate: Rectangle {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 28
-                        radius: 8
-                        color: Theme.surfaceContainerHigh
-                        border.width: 1
-                        border.color: Theme.ccCardBorder
-                        Text { anchors.centerIn: parent; text: modelData.label; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: tab.setLayout(modelData.id) }
-                    }
+                    Layout.preferredWidth: 1
+                    text: modelData + "K"
+                    active: tab.cc.nightLightOn && Math.abs(tab.cc.nightTemp - modelData) <= 50
+                    onClicked: tab.cc.setNightLight(true, modelData)
                 }
             }
         }
     }
 
-    Item { Layout.fillHeight: true }
+    SurfaceCard {
+        padH: Theme.padMd + 2
+        padV: Theme.padMd
+        contentSpacing: Theme.spaceSm
+
+        Text {
+            text: "󰍹  Monitors (" + tab.monitors.length + ")"
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontMd
+            font.bold: true
+            color: Theme.fg
+            Layout.fillWidth: true
+        }
+
+        Repeater {
+            model: tab.monitors
+            delegate: RowLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: Theme.spaceSm
+                Text {
+                    text: (modelData.name || "?") + (modelData.disabled ? " (off)" : "")
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSm
+                    color: modelData.disabled ? Theme.fgDim : Theme.primary
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    elide: Text.ElideRight
+                }
+                Text {
+                    text: (modelData.width || 0) + "×" + (modelData.height || 0) + " @ " + Math.round(modelData.refreshRate || 0) + "Hz"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSm
+                    color: Theme.fgDim
+                }
+            }
+        }
+
+        GridLayout {
+            visible: tab.monitors.length >= 2
+            Layout.fillWidth: true
+            columns: width < 300 ? 2 : 4
+            rowSpacing: Theme.spaceSm - 2
+            columnSpacing: Theme.spaceSm - 2
+
+            Repeater {
+                model: [
+                    { id: "extend", label: "Extend" },
+                    { id: "mirror", label: "Mirror" },
+                    { id: "internal", label: "Internal" },
+                    { id: "external", label: "External" }
+                ]
+                delegate: PillButton {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    text: modelData.label
+                    onClicked: tab.setLayout(modelData.id)
+                }
+            }
+        }
+    }
 }

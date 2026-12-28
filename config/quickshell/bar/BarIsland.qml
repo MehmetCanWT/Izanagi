@@ -1,134 +1,29 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Hyprland
-import Quickshell.Io
-import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import ".."
 
 // Dynamic center island: Native MPRIS media (click to focus app) | Game HUD telemetry
 Rectangle {
     id: island
-    property bool gameMode: false
-    property int gpuTemp: -1
-    property int gpuUtil: -1
-    property string refreshText: "144Hz VRR"
     property int maxMediaWidth: 400
+    property bool mediaOpen: false
     readonly property int artSize: 20
     readonly property int padLeft: 8
     readonly property int padRight: 11
     readonly property int itemSpacing: 8
     readonly property int waveWidth: 10
     signal openSystem()
+    signal toggleMedia()
 
-    // Select active playing MPRIS player, else first player with track info
-    readonly property var player: {
-        const list = Mpris.players.values
-        for (let i = 0; i < list.length; i++) {
-            if (list[i] && list[i].isPlaying && (list[i].trackTitle || "").length > 0) return list[i]
-        }
-        for (let i = 0; i < list.length; i++) {
-            if (list[i] && (list[i].trackTitle || "").length > 0) return list[i]
-        }
-        return null
-    }
-    readonly property bool hasMedia: !gameMode && player !== null
-    readonly property bool isPlaying: hasMedia && player.isPlaying
-    readonly property string trackTitle: player ? (player.trackTitle || "").trim() : ""
-    readonly property string trackArtist: player ? (player.trackArtist || "").trim() : ""
-    readonly property string plainLabel: trackArtist.length > 0 ? (trackTitle + " · " + trackArtist) : trackTitle
-    readonly property string richLabel: trackArtist.length > 0
-        ? (escHtml(trackTitle) + "<span style='color:" + Theme.fgDim + ";'> · " + escHtml(trackArtist) + "</span>")
-        : escHtml(trackTitle)
-
-    function escHtml(s) {
-        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    }
-
-    function focusPlayer() {
-        const p = island.player
-        if (!p) return
-        const desktop = (p.desktopEntry || "").trim().toLowerCase()
-        const ident = (p.identity || "").trim().toLowerCase()
-        const title = (p.trackTitle || "").trim().toLowerCase().slice(0, 20)
-
-        Hyprland.refreshToplevels()
-        const list = Hyprland.toplevels ? Hyprland.toplevels.values : []
-        const pick = fn => {
-            for (let i = 0; i < list.length; i++) {
-                const t = list[i]
-                if (t && fn(t)) return t
-            }
-            return null
-        }
-        const clsOf = t => {
-            const a = (t.wayland && t.wayland.appId) ? String(t.wayland.appId) : ""
-            const b = (t.lastIpcObject && t.lastIpcObject.class) ? String(t.lastIpcObject.class) : ""
-            const c = (t.lastIpcObject && t.lastIpcObject.initialClass) ? String(t.lastIpcObject.initialClass) : ""
-            return (a + " " + b + " " + c).toLowerCase()
-        }
-        const ttlOf = t => String(t.title || (t.lastIpcObject && t.lastIpcObject.title) || "").toLowerCase()
-
-        const match =
-            (desktop && pick(t => clsOf(t).includes(desktop))) ||
-            (ident && pick(t => clsOf(t).includes(ident))) ||
-            (title && pick(t => ttlOf(t).includes(title)))
-
-        if (match && match.address) {
-            const addr = String(match.address)
-            const hex = addr.startsWith("0x") ? addr : ("0x" + addr)
-            const tws = match.workspace ? match.workspace.id : (match.lastIpcObject && match.lastIpcObject.workspace ? match.lastIpcObject.workspace.id : -1)
-            const fw = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1
-            if (tws > 0 && tws !== fw) Hyprland.dispatch("hl.dsp.focus({ workspace = " + tws + " })")
-            Hyprland.dispatch('hl.dsp.focus({ window = "address:' + hex + '" })')
-        } else if (p.canRaise) {
-            p.raise()
-        }
-    }
-
-    // Watch zero-fork state file updated by hypr/configs/gamemode.lua
-    FileView {
-        id: gmFile
-        path: "/tmp/izanagi-gamemode"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: island.gameMode = text().trim() === "1"
-        onLoadFailed: island.gameMode = false
-    }
-
-    // Poll GPU telemetry ONLY while Game Mode is active
-    Timer {
-        interval: 2000
-        running: island.gameMode
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: if (!gpuProc.running) gpuProc.running = true
-    }
-
-    Process {
-        id: gpuProc
-        command: ["timeout", "1", "nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu", "--format=csv,noheader,nounits"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const parts = this.text.trim().split(",")
-                if (parts.length >= 2) {
-                    const t = parseInt(parts[0].trim(), 10)
-                    const u = parseInt(parts[1].trim(), 10)
-                    if (!isNaN(t)) island.gpuTemp = t
-                    if (!isNaN(u)) island.gpuUtil = u
-                }
-            }
-        }
-    }
+    BarIslandService { id: svc }
 
     TextMetrics {
         id: mediaMetrics
         font.family: Theme.fontFamily
-        font.pixelSize: 12
+        font.pixelSize: Theme.fontMd
         font.weight: Font.DemiBold
-        text: island.plainLabel
+        text: svc.plainLabel
     }
 
     readonly property int mediaChromeWidth: padLeft + artSize + itemSpacing + itemSpacing + waveWidth + padRight
@@ -136,19 +31,19 @@ Rectangle {
     readonly property int mediaTargetWidth: Math.min(maxMediaWidth, Math.max(120, mediaChromeWidth + measuredTextWidth))
     readonly property int gameTargetWidth: Math.min(380, Math.max(140, Math.ceil(gameRow.implicitWidth + 28)))
 
-    visible: gameMode || hasMedia
+    visible: svc.gameMode || svc.hasMedia
     implicitHeight: 30
-    implicitWidth: gameMode ? gameTargetWidth : mediaTargetWidth
+    implicitWidth: svc.gameMode ? gameTargetWidth : mediaTargetWidth
     radius: 15
-    color: gameMode
+    color: svc.gameMode
         ? (Theme.isDarkPalette ? Qt.rgba(0.06, 0.14, 0.10, 0.96) : Qt.rgba(0.86, 0.98, 0.91, 0.96))
         : (pillHover.hovered ? Theme.surfaceContainerHigh : Theme.surfaceContainer)
     border.width: 1
-    border.color: gameMode ? Theme.gameAccent : (pillHover.hovered ? Theme.primary : Theme.outlineVariant)
+    border.color: svc.gameMode ? Theme.gameAccent : ((island.mediaOpen || pillHover.hovered) ? Theme.primary : Theme.outlineVariant)
     clip: true
 
     Behavior on implicitWidth {
-        NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.m3Spring }
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
     }
     Behavior on border.color { ColorAnimation { duration: 160 } }
     Behavior on color { ColorAnimation { duration: 140 } }
@@ -161,15 +56,19 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            if (island.gameMode) island.openSystem()
-            else if (island.hasMedia) island.focusPlayer()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (mouse) => {
+            if (svc.gameMode) island.openSystem()
+            else if (svc.hasMedia) {
+                if (mouse.button === Qt.RightButton) svc.focusPlayer()
+                else island.toggleMedia()
+            }
         }
     }
 
-    // State 1: Native MPRIS Media Pill (cover + elided title · artist + waveform)
+    // State 1: Native MPRIS Media Pill
     RowLayout {
-        visible: island.hasMedia
+        visible: svc.hasMedia
         anchors {
             left: parent.left
             right: parent.right
@@ -198,14 +97,14 @@ Rectangle {
                 visible: coverImg.status !== Image.Ready
                 text: "󰝚"
                 font.family: Theme.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: Theme.fontSm
                 color: Theme.primary
             }
 
             Image {
                 id: coverImg
                 anchors.fill: parent
-                source: (island.player && island.player.trackArtUrl) ? island.player.trackArtUrl : ""
+                source: svc.trackArtUrl
                 fillMode: Image.PreserveAspectCrop
                 sourceSize: Qt.size(48, 48)
                 asynchronous: true
@@ -219,9 +118,9 @@ Rectangle {
             Layout.minimumWidth: 0
             Layout.alignment: Qt.AlignVCenter
             textFormat: Text.StyledText
-            text: island.richLabel
+            text: svc.richLabel
             font.family: Theme.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontMd
             font.weight: Font.DemiBold
             color: Theme.fg
             maximumLineCount: 1
@@ -229,7 +128,6 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
         }
 
-        // Compact live waveform bars anchored bottom inside fixed box
         Item {
             Layout.preferredWidth: island.waveWidth
             Layout.minimumWidth: island.waveWidth
@@ -251,10 +149,10 @@ Rectangle {
                         Layout.preferredWidth: 2
                         Layout.preferredHeight: idleH
                         radius: 1
-                        color: island.isPlaying ? Theme.primary : Theme.fgDim
+                        color: svc.isPlaying ? Theme.primary : Theme.fgDim
 
                         SequentialAnimation on Layout.preferredHeight {
-                            running: island.isPlaying
+                            running: svc.isPlaying
                             loops: Animation.Infinite
                             NumberAnimation { to: 3 + (barRect.index % 2); duration: 280 + barRect.index * 90; easing.type: Easing.InOutSine }
                             NumberAnimation { to: 11 - (barRect.index % 2) * 2; duration: 280 + barRect.index * 90; easing.type: Easing.InOutSine }
@@ -268,28 +166,21 @@ Rectangle {
     // State 2: Game HUD Pill
     RowLayout {
         id: gameRow
-        visible: island.gameMode
+        visible: svc.gameMode
         anchors.centerIn: parent
         spacing: 7
-        Rectangle { Layout.preferredWidth: 6; Layout.preferredHeight: 6; radius: 3; color: Theme.gameAccent }
+
+        Rectangle { Layout.preferredWidth: 6; Layout.preferredHeight: 6; Layout.alignment: Qt.AlignVCenter; radius: 3; color: Theme.gameAccent }
+        Text { text: "GAME"; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSm; font.bold: true; color: Theme.gameAccent }
+        Text { text: "|"; font.pixelSize: Theme.fontSm; color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.28) }
+        Text { text: svc.refreshText; font.family: Theme.fontFamily; font.pixelSize: Theme.fontSm; color: Theme.fg }
+        Text { visible: svc.gpuTemp >= 0; text: "|"; font.pixelSize: Theme.fontSm; color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.28) }
         Text {
-            text: "GAME"
-            font.family: Theme.fontFamily; font.pixelSize: 11; font.bold: true; color: Theme.gameAccent
-        }
-        Text { text: "|"; font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.28) }
-        Text {
-            text: island.refreshText
-            font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg
-        }
-        Text {
-            visible: island.gpuTemp >= 0
-            text: "|"
-            font.pixelSize: 11; color: Qt.rgba(1, 1, 1, 0.28)
-        }
-        Text {
-            visible: island.gpuTemp >= 0
-            text: island.gpuTemp + "°C" + (island.gpuUtil >= 0 ? " " + island.gpuUtil + "%" : "")
-            font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.primary
+            visible: svc.gpuTemp >= 0
+            text: svc.gpuTemp + "°C" + (svc.gpuUtil >= 0 ? " " + svc.gpuUtil + "%" : "")
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSm
+            color: Theme.primary
         }
     }
 }

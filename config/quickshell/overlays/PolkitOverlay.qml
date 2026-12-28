@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Polkit
 import ".."
+import "../components"
 
 Scope {
     id: root
@@ -52,42 +53,30 @@ Scope {
         Rectangle {
             id: card
             anchors.centerIn: parent
-            width: Math.min(parent.width - 40, 420)
-            height: col.implicitHeight + 32
-            radius: 16
+            width: Math.max(300, Math.min(parent.width - 40, 424))
+            height: col.implicitHeight + Theme.padLg * 2
+            radius: Theme.radiusLg
             color: Theme.ccPanelBg
             border.width: 1
             border.color: (root.flow && root.flow.failed) ? Theme.error : Theme.primary
 
             ColumnLayout {
                 id: col
-                anchors { fill: parent; margins: 16 }
-                spacing: 12
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: Theme.padLg; rightMargin: Theme.padLg }
+                spacing: Theme.spaceMd + 2
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
-                    Text {
-                        text: "󰌾"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 20
-                        color: Theme.primary
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Authentication Required"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 14
-                        font.bold: true
-                        color: Theme.fg
-                    }
+                    spacing: Theme.spaceMd
+                    Text { text: "󰌾"; font.family: Theme.fontFamily; font.pixelSize: 20; color: Theme.primary; Layout.alignment: Qt.AlignVCenter }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: "Authentication Required"; font.family: Theme.fontFamily; font.pixelSize: Theme.fontLg; font.bold: true; color: Theme.fg; elide: Text.ElideRight }
                 }
 
                 Text {
                     Layout.fillWidth: true
                     text: root.flow ? root.flow.message : ""
                     font.family: Theme.fontFamily
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.fontMd
                     color: Theme.fgDim
                     wrapMode: Text.Wrap
                 }
@@ -97,7 +86,7 @@ Scope {
                     Layout.fillWidth: true
                     text: root.flow ? root.flow.supplementaryMessage : ""
                     font.family: Theme.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.fontSm
                     color: (root.flow && root.flow.supplementaryIsError) ? Theme.error : Theme.primary
                     wrapMode: Text.Wrap
                 }
@@ -105,8 +94,8 @@ Scope {
                 Rectangle {
                     visible: root.flow && root.flow.isResponseRequired
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 38
-                    radius: 10
+                    Layout.preferredHeight: 40
+                    radius: Theme.radiusSm + 2
                     color: Theme.surfaceContainerHigh
                     border.width: 1
                     border.color: pwInput.activeFocus ? Theme.primary : Theme.outlineVariant
@@ -116,7 +105,7 @@ Scope {
                         anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.fontSize
                         color: Theme.fg
                         echoMode: (root.flow && root.flow.responseVisible) ? TextInput.Normal : TextInput.Password
                         clip: true
@@ -130,7 +119,7 @@ Scope {
                             verticalAlignment: Text.AlignVCenter
                             text: (root.flow && root.flow.inputPrompt) ? root.flow.inputPrompt : "Password..."
                             font.family: Theme.fontFamily
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fontMd
                             color: Theme.fgDim
                             visible: !pwInput.text
                         }
@@ -139,21 +128,10 @@ Scope {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: Theme.spaceSm
                     Item { Layout.fillWidth: true }
-                    Rectangle {
-                        Layout.preferredWidth: 86; Layout.preferredHeight: 32; radius: 9
-                        color: Theme.surfaceContainerHigh
-                        border.width: 1; border.color: Theme.outlineVariant
-                        Text { anchors.centerIn: parent; text: "Cancel"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fg }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.cancel() }
-                    }
-                    Rectangle {
-                        Layout.preferredWidth: 104; Layout.preferredHeight: 32; radius: 9
-                        color: Theme.primary
-                        Text { anchors.centerIn: parent; text: "Authorize"; font.family: Theme.fontFamily; font.pixelSize: 12; font.bold: true; color: Theme.fgOnPrimary }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.submit() }
-                    }
+                    PillButton { text: "Cancel"; minHeight: 34; hPad: 16; onClicked: root.cancel() }
+                    PillButton { text: "Authorize"; active: true; minHeight: 34; hPad: 18; onClicked: root.submit() }
                 }
             }
         }

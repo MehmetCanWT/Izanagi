@@ -15,7 +15,9 @@ Rectangle {
     property color inactiveTextColor: Theme.fg
     signal toggled()
 
-    Layout.preferredWidth: pillWidth
+    implicitWidth: Math.max(pillWidth, lbl.implicitWidth + 16)
+    implicitHeight: pillHeight
+    Layout.preferredWidth: implicitWidth
     Layout.preferredHeight: pillHeight
     Layout.alignment: Qt.AlignVCenter
     radius: pillHeight / 2
@@ -27,6 +29,7 @@ Rectangle {
     Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
 
     Text {
+        id: lbl
         anchors.centerIn: parent
         text: pill.active ? pill.activeText : pill.inactiveText
         font.family: Theme.fontFamily
@@ -40,6 +43,7 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         enabled: pill.enabled
+        cursorShape: Qt.PointingHandCursor
         onClicked: pill.toggled()
     }
 }

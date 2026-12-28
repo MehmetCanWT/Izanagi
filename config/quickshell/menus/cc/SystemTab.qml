@@ -1,45 +1,60 @@
 import QtQuick
 import QtQuick.Layouts
 import "../.."
+import "../../components"
 
 ColumnLayout {
     id: root
     required property var cc
-    spacing: 10
+    spacing: Theme.spaceMd
 
-    component StatCard: Rectangle {
+    readonly property real diskPct: {
+        const m = String(root.cc.diskText || "").match(/\((\d+)%\)/)
+        return m ? Math.max(0, Math.min(100, parseInt(m[1], 10))) : 0
+    }
+
+    component StatCard: SurfaceCard {
         property string label: ""
         property string valueText: ""
         property real percent: 0
         property color barColor: Theme.primary
 
-        Layout.fillWidth: true
-        Layout.preferredHeight: 72
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
+        padH: Theme.padMd + 2
+        padV: Theme.padMd
+        contentSpacing: Theme.spaceSm
 
-        ColumnLayout {
-            anchors { fill: parent; margins: 14 }
-            spacing: 8
-            RowLayout {
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spaceSm
+            Text {
+                text: label
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+                font.bold: true
+                color: Theme.fg
                 Layout.fillWidth: true
-                Text { text: label; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true }
-                Text { text: valueText; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim }
+                Layout.minimumWidth: 0
+                elide: Text.ElideRight
             }
+            Text {
+                text: valueText
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontMd
+                color: Theme.fgDim
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 7
+            radius: 4
+            color: Theme.sliderTrack
             Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 7
+                width: parent.width * Math.max(0, Math.min(1, percent / 100))
+                height: parent.height
                 radius: 4
-                color: Theme.sliderTrack
-                Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, percent / 100))
-                    height: parent.height
-                    radius: 4
-                    color: barColor
-                    Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                }
+                color: barColor
+                Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
             }
         }
     }
@@ -65,20 +80,10 @@ ColumnLayout {
         barColor: Theme.tertiary
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 62
-        radius: 14
-        color: Theme.ccCardBg
-        border.width: 1
-        border.color: Theme.ccCardBorder
-
-        RowLayout {
-            anchors { fill: parent; margins: 14 }
-            Text { text: "Disk (/)"; font.family: Theme.fontFamily; font.pixelSize: 13; font.bold: true; color: Theme.fg; Layout.fillWidth: true }
-            Text { text: root.cc.diskText || "—"; font.family: Theme.fontFamily; font.pixelSize: 12; color: Theme.fgDim }
-        }
+    StatCard {
+        label: "Disk (/)"
+        valueText: root.cc.diskText || "—"
+        percent: root.diskPct
+        barColor: Theme.primary
     }
-
-    Item { Layout.fillHeight: true }
 }
