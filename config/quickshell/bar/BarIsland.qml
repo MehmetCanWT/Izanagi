@@ -14,6 +14,12 @@ Rectangle {
     property int gpuTemp: -1
     property int gpuUtil: -1
     property string refreshText: "144Hz VRR"
+    property int maxMediaWidth: 400
+    readonly property int artSize: 20
+    readonly property int padLeft: 8
+    readonly property int padRight: 11
+    readonly property int itemSpacing: 8
+    readonly property int waveWidth: 10
     signal openSystem()
 
     // Select active playing MPRIS player, else first player with track info
@@ -125,8 +131,10 @@ Rectangle {
         text: island.plainLabel
     }
 
-    readonly property int mediaTargetWidth: Math.min(340, Math.max(120, Math.ceil(5 + 22 + 8 + mediaMetrics.advanceWidth + 10 + 10 + 12)))
-    readonly property int gameTargetWidth: Math.min(360, Math.max(140, Math.ceil(gameRow.implicitWidth + 24)))
+    readonly property int mediaChromeWidth: padLeft + artSize + itemSpacing + itemSpacing + waveWidth + padRight
+    readonly property int measuredTextWidth: Math.ceil(Math.max(mediaMetrics.advanceWidth, mediaMetrics.boundingRect.width)) + 2
+    readonly property int mediaTargetWidth: Math.min(maxMediaWidth, Math.max(120, mediaChromeWidth + measuredTextWidth))
+    readonly property int gameTargetWidth: Math.min(380, Math.max(140, Math.ceil(gameRow.implicitWidth + 28)))
 
     visible: gameMode || hasMedia
     implicitHeight: 30
@@ -166,16 +174,24 @@ Rectangle {
             left: parent.left
             right: parent.right
             verticalCenter: parent.verticalCenter
-            leftMargin: 4
-            rightMargin: 11
+            leftMargin: island.padLeft
+            rightMargin: island.padRight
         }
-        spacing: 8
+        spacing: island.itemSpacing
 
         ClippingRectangle {
-            Layout.preferredWidth: 22
-            Layout.preferredHeight: 22
-            radius: 11
+            Layout.preferredWidth: island.artSize
+            Layout.preferredHeight: island.artSize
+            Layout.minimumWidth: island.artSize
+            Layout.maximumWidth: island.artSize
+            Layout.minimumHeight: island.artSize
+            Layout.maximumHeight: island.artSize
+            Layout.alignment: Qt.AlignVCenter
+            radius: 6
             color: Theme.surfaceContainerHigh
+            contentUnderBorder: true
+            border.width: 1
+            border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.16)
 
             Text {
                 anchors.centerIn: parent
@@ -191,15 +207,17 @@ Rectangle {
                 anchors.fill: parent
                 source: (island.player && island.player.trackArtUrl) ? island.player.trackArtUrl : ""
                 fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(44, 44)
+                sourceSize: Qt.size(48, 48)
                 asynchronous: true
                 cache: true
+                smooth: true
             }
         }
 
         Text {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
+            Layout.alignment: Qt.AlignVCenter
             textFormat: Text.StyledText
             text: island.richLabel
             font.family: Theme.fontFamily
@@ -213,7 +231,9 @@ Rectangle {
 
         // Compact live waveform bars anchored bottom inside fixed box
         Item {
-            Layout.preferredWidth: 10
+            Layout.preferredWidth: island.waveWidth
+            Layout.minimumWidth: island.waveWidth
+            Layout.maximumWidth: island.waveWidth
             Layout.preferredHeight: 12
             Layout.alignment: Qt.AlignVCenter
 
