@@ -19,7 +19,7 @@ hl.on("hyprland.start", function()
         command -v apex9-rgb >/dev/null 2>&1 && apex9-rgb restore >/dev/null 2>&1 || true
     ']])
     hl.exec_cmd("sh -c 'command -v hyprpaper >/dev/null 2>&1 && exec hyprpaper'")
-    hl.exec_cmd("sh -c 'pkill -x mako 2>/dev/null || true; exec quickshell'")
+    hl.exec_cmd("sh -c 'pkill -x mako 2>/dev/null || true; if [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] && grep -qsE \"0x8086|0x1002\" /sys/class/drm/card[0-9]/device/vendor; then export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json; fi; exec quickshell'")
     hl.exec_cmd("sh -c 'command -v hypridle >/dev/null 2>&1 && exec hypridle'")
     hl.exec_cmd("sh -c 'command -v localsend >/dev/null 2>&1 && exec localsend --hidden'")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")

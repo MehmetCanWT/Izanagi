@@ -1,23 +1,19 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import QtMultimedia
 import ".."
 
 Item {
     id: cover
     required property string artUrl
-    required property bool isVideo
+    property bool isVideo: false
     required property string status
+
+    readonly property bool isGif: cover.artUrl.length > 0 && /\.gif(\?.*)?$/i.test(cover.artUrl)
+    readonly property bool isStatic: cover.artUrl.length > 0 && !cover.isGif && !/\.(mp4|webm|mkv|mov)(\?.*)?$/i.test(cover.artUrl)
 
     Layout.fillWidth: true
     Layout.preferredHeight: 268
-
-    onStatusChanged: {
-        if (!isVideo) return
-        if (status === "Playing") coverPlayer.play()
-        else coverPlayer.pause()
-    }
 
     Item {
         id: coverVisual
@@ -26,7 +22,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             color: Theme.surfaceContainer
-            visible: cover.artUrl.length === 0
+            visible: !cover.isStatic && !cover.isGif
             Text {
                 anchors.centerIn: parent
                 text: "󰎈"
@@ -36,36 +32,25 @@ Item {
             }
         }
 
-        AnimatedImage {
+        Image {
             anchors.fill: parent
-            readonly property bool isRaster: cover.artUrl.length > 0 && !/\.(mp4|webm|mkv|mov)(\?.*)?$/i.test(cover.artUrl)
-            source: isRaster ? cover.artUrl : ""
+            source: cover.isStatic ? cover.artUrl : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: false
-            sourceSize: Qt.size(512, 512)
-            playing: isRaster && cover.status === "Playing"
-            visible: isRaster
+            sourceSize: Qt.size(268, 268)
+            visible: cover.isStatic
         }
 
-        MediaPlayer {
-            id: coverPlayer
-            source: cover.isVideo ? cover.artUrl : ""
-            loops: MediaPlayer.Infinite
-            audioOutput: AudioOutput { muted: true }
-            videoOutput: coverVideo
-            Component.onCompleted: if (cover.isVideo && cover.status === "Playing") play()
-            onSourceChanged: {
-                if (cover.isVideo && cover.status === "Playing") play()
-                else if (!cover.isVideo || !cover.artUrl) stop()
-            }
-        }
-
-        VideoOutput {
-            id: coverVideo
+        AnimatedImage {
             anchors.fill: parent
-            fillMode: VideoOutput.PreserveAspectCrop
-            visible: cover.artUrl.length > 0 && cover.isVideo
+            source: cover.isGif ? cover.artUrl : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: false
+            sourceSize: Qt.size(268, 268)
+            playing: cover.isGif && cover.status === "Playing"
+            visible: cover.isGif
         }
     }
 

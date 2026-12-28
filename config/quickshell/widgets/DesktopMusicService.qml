@@ -25,13 +25,8 @@ Scope {
     readonly property string status: player ? (player.isPlaying ? "Playing" : "Paused") : ""
     readonly property string title: player ? (player.trackTitle || "") : ""
     readonly property string artist: player ? (player.trackArtist || "") : ""
-    readonly property string artUrl: {
-        if (!player) return ""
-        const meta = player.metadata || ({})
-        const motion = meta["sonata:motionArtUrl"] ? String(meta["sonata:motionArtUrl"]) : ""
-        return motion.length > 0 ? motion : (player.trackArtUrl || "")
-    }
-    readonly property bool isVideo: /\.(mp4|webm|mkv|mov)(\?.*)?$/i.test(artUrl)
+    readonly property string artUrl: player ? (player.trackArtUrl || "") : ""
+    readonly property bool isVideo: false
     property real posSec: 0
     readonly property real lenSec: (player && player.length > 0) ? player.length : 0
 

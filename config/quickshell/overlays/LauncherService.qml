@@ -183,7 +183,7 @@ Scope {
         else if (id === "palette") Quickshell.execDetached(["qs", "ipc", "call", "controlcenter", "openTab", "palette"])
         else if (id === "controlcenter") Quickshell.execDetached(["qs", "ipc", "call", "controlcenter", "openTab", "home"])
         else if (id === "keybinds") Quickshell.execDetached(["qs", "ipc", "call", "keybinds", "toggle"])
-        else if (id === "reload") Quickshell.execDetached(["sh", "-c", "setsid -f sh -c 'sleep 0.25; exec env -u ELECTRON_RUN_AS_NODE -u T3_ACP_MCP_NODE quickshell >/tmp/qs_restart.log 2>&1 </dev/null' >/dev/null 2>&1; pkill -x quickshell"])
+        else if (id === "reload") Quickshell.execDetached(["sh", "-c", "setsid -f sh -c 'sleep 0.25; if [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] && grep -qsE \"0x8086|0x1002\" /sys/class/drm/card[0-9]/device/vendor; then export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json; fi; exec env -u ELECTRON_RUN_AS_NODE -u T3_ACP_MCP_NODE quickshell >/tmp/qs_restart.log 2>&1 </dev/null' >/dev/null 2>&1; pkill -x quickshell"])
         else if (id === "lock") Quickshell.execDetached(["sh", "-c", "pidof hyprlock || hyprlock"])
     }
 
