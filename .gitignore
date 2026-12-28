@@ -1,5 +1,6 @@
 # Generated dynamic theme & runtime cache files
 config/quickshell/colors.json
+config/quickshell/.qmlls.ini
 config/hypr/configs/theme.lua
 config/hypr/hyprpaper.conf
 config/hypr/hyprlock-colors.conf
