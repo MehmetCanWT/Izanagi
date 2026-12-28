@@ -11,6 +11,7 @@ hl.on("hyprland.start", function()
         gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
         gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark"
         command -v hyprpm >/dev/null 2>&1 && hyprpm reload -n || true
+        command -v apex9-rgb >/dev/null 2>&1 && apex9-rgb restore >/dev/null 2>&1 || true
     ']])
     hl.exec_cmd("sh -c 'command -v hyprpaper >/dev/null 2>&1 && exec hyprpaper'")
     hl.exec_cmd("sh -c 'pkill -x mako 2>/dev/null || true; exec quickshell'")

@@ -170,12 +170,18 @@ Scope {
                         list.push(line)
                     }
                 }
+                // Fisher-Yates shuffle on every open for fresh random order
+                for (let i = list.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1))
+                    const tmp = list[i]
+                    list[i] = list[j]
+                    list[j] = tmp
+                }
                 root.aspectMap = amap
                 root.portraitMap = pmap
                 root.wallpapers = list
                 if (list.length > 0) {
-                    const idx = root.activeWallpaper ? list.indexOf(root.activeWallpaper) : -1
-                    carousel.currentIndex = idx >= 0 ? idx : 0
+                    carousel.currentIndex = 0
                     swatchDebounce.restart()
                 }
             }

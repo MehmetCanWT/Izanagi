@@ -41,7 +41,7 @@ if [ -d "$SCRIPT_DIR/assets/fonts" ]; then
 fi
 
 # Install helper scripts
-for script in game-run apply-wallpaper wp-colors pick-color; do
+for script in game-run apply-wallpaper wp-colors pick-color apex9-rgb; do
     if [ -f "$SCRIPT_DIR/scripts/$script" ]; then
         install -Dm755 "$SCRIPT_DIR/scripts/$script" "$HOME/.local/bin/$script"
     fi
