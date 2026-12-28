@@ -46,6 +46,14 @@ ColumnLayout {
         }
     }
 
+    Timer {
+        id: nlDebounce
+        interval: 60
+        repeat: false
+        property int pendingTemp: 4500
+        onTriggered: tab.cc.setNightLight(true, pendingTemp)
+    }
+
     Process {
         id: monActProc
         onExited: monRefresh.restart()
@@ -100,7 +108,14 @@ ColumnLayout {
                 maxValue: 6500
                 value: cc.nightTemp
                 fillColor: Theme.tertiary
-                onMoved: (v) => cc.setNightLight(true, v)
+                onMoved: (v) => {
+                    const t = Math.max(2000, Math.min(6500, Math.round(v / 50) * 50))
+                    cc.nightTemp = t
+                    cc.nightLightOn = true
+                    cc.guardKey("nl", 1500)
+                    nlDebounce.pendingTemp = t
+                    nlDebounce.restart()
+                }
             }
             RowLayout {
                 Layout.fillWidth: true

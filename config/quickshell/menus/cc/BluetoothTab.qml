@@ -34,7 +34,7 @@ ColumnLayout {
                 }
             }
         }
-        TogglePill { active: cc.btPowered; onToggled: cc.runCmd("bluetoothctl power " + (cc.btPowered ? "off" : "on")) }
+        TogglePill { active: cc.btPowered; onToggled: cc.toggleBt() }
     }
 
     ListView {

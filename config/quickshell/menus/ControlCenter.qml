@@ -41,6 +41,8 @@ Scope {
     property string batStatus: ""
     property string powerProfile: "balanced"
     property bool caffeineOn: false
+    property var pendingUntil: ({})
+    readonly property string caffeinePidFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/izanagi-caffeine.pid"
     property int cpuPct: 0
     property int ramPct: 0
     property string ramText: ""
@@ -158,21 +160,50 @@ Scope {
         Quickshell.execDetached(["brightnessctl", "-q", "set", root.brightPct + "%"])
         root.changed()
     }
+    function guardKey(key, ms) {
+        const next = Object.assign({}, root.pendingUntil)
+        next[key] = Date.now() + (ms || 1500)
+        root.pendingUntil = next
+    }
+    function isGuarded(key) {
+        return (root.pendingUntil[key] || 0) > Date.now()
+    }
     function setNightLight(on, temp) {
         const t = Math.max(2000, Math.min(6500, Math.round((temp || root.nightTemp) / 50) * 50))
         root.nightLightOn = on; root.nightTemp = t
+        root.guardKey("nl", 1500)
         Quickshell.execDetached(on
-            ? ["sh", "-c", `pkill -x hyprsunset 2>/dev/null || true; hyprsunset -t ${t} >/dev/null 2>&1 &`]
-            : ["pkill", "-x", "hyprsunset"])
+            ? ["sh", "-c", 't="$1"; if pgrep -x hyprsunset >/dev/null 2>&1 && hyprctl hyprsunset temperature "$t" >/dev/null 2>&1; then exit 0; fi; pkill -x hyprsunset 2>/dev/null || true; setsid -f hyprsunset -t "$t" </dev/null >/dev/null 2>&1', "_", String(t)]
+            : ["sh", "-c", "pkill -x hyprsunset 2>/dev/null || true"])
     }
     function toggleCaffeine() {
-        root.caffeineOn = !root.caffeineOn
-        Quickshell.execDetached(root.caffeineOn
-            ? ["sh", "-c", "pkill -f '[i]zanagi-cc-caffeine' 2>/dev/null || true; systemd-inhibit --what=idle --who=Izanagi --why=izanagi-cc-caffeine sleep infinity >/dev/null 2>&1 &"]
-            : ["pkill", "-f", "[i]zanagi-cc-caffeine"])
+        const next = !root.caffeineOn
+        root.caffeineOn = next
+        root.guardKey("caf", 2000)
+        const pf = root.caffeinePidFile
+        Quickshell.execDetached(["sh", "-c", next
+            ? 'f="$1"; if [ -f "$f" ]; then p=$(cat "$f" 2>/dev/null); [ -n "$p" ] && [ "$(ps -p "$p" -o comm= 2>/dev/null)" = "systemd-inhibit" ] && kill "$p" 2>/dev/null || true; rm -f "$f"; fi; setsid systemd-inhibit --what=idle:sleep --who=Izanagi --why=Caffeine sleep infinity </dev/null >/dev/null 2>&1 & echo $! > "$f"'
+            : 'f="$1"; if [ -f "$f" ]; then p=$(cat "$f" 2>/dev/null); [ -n "$p" ] && [ "$(ps -p "$p" -o comm= 2>/dev/null)" = "systemd-inhibit" ] && kill "$p" 2>/dev/null || true; rm -f "$f"; fi',
+            "_", pf])
+    }
+    function toggleWifi() {
+        const next = !root.wifiRadio
+        root.wifiRadio = next
+        if (!next) { root.wifiConnected = false; root.wifiSsid = "" }
+        root.guardKey("wifi", 2500)
+        Quickshell.execDetached(["nmcli", "radio", "wifi", next ? "on" : "off"])
+        radioRefreshTimer.restart()
+    }
+    function toggleBt() {
+        const next = !root.btPowered
+        root.btPowered = next
+        root.guardKey("bt", 2500)
+        Quickshell.execDetached(["bluetoothctl", "power", next ? "on" : "off"])
+        radioRefreshTimer.restart()
     }
     function setProfile(p) {
         root.powerProfile = p
+        root.guardKey("pp", 2000)
         runCmd(`powerprofilesctl set ${p} 2>/dev/null || true`)
     }
     function cycleProfile() {
@@ -191,6 +222,7 @@ Scope {
     Timer { id: sysInitTimer; interval: 450; repeat: false; onTriggered: { if (!sysStatsProc.running) sysStatsProc.running = true } }
     Timer { id: postOpenRefresh; interval: 200; onTriggered: root.refreshAll() }
     Timer { id: delayedRefresh; interval: 220; onTriggered: { root.refreshAll(); root.changed() } }
+    Timer { id: radioRefreshTimer; interval: 1200; onTriggered: { root.refreshAll(); root.changed() } }
     // Light idle sync (15s overview only; media/system/audio only poll while open on their tab)
     Timer {
         interval: 15000
@@ -220,7 +252,10 @@ Scope {
             'echo "WR:$(nmcli radio wifi 2>/dev/null)"; echo "WS:$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | awk -F: \'$1=="yes"{sub(/^yes:/,"");print;exit}\')"; ' +
             'echo "BT:$(timeout 1 bluetoothctl show 2>/dev/null | awk \'/Powered:/{print $2;exit}\')"; ' +
             'echo "BAT:$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)"; echo "BST:$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1)"; ' +
-            'echo "PP:$(powerprofilesctl get 2>/dev/null || echo balanced)"; echo "CAF:$(ps -eo args | grep -q \'[i]zanagi-cc-caffeine\' && echo 1 || echo 0)"; ' +
+            'echo "PP:$(powerprofilesctl get 2>/dev/null || echo balanced)"; ' +
+            'f="${XDG_RUNTIME_DIR:-/tmp}/izanagi-caffeine.pid"; caf=0; ' +
+            'if [ -f "$f" ]; then p=$(cat "$f" 2>/dev/null); if [ -n "$p" ] && [ "$(ps -p "$p" -o comm= 2>/dev/null)" = "systemd-inhibit" ]; then caf=1; fi; fi; ' +
+            'echo "CAF:$caf"; ' +
             'wp=$(sed -n "s/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p" "$HOME/.config/hypr/hyprpaper.conf" 2>/dev/null | head -n1); ' +
             'echo "WP:$wp"'
         ]
@@ -235,14 +270,14 @@ Scope {
                     else if (k === "VOL") { root.volMuted = v.includes("[MUTED]"); const m = v.match(/Volume:\s*([0-9.]+)/); if (m) root.volPct = Math.round(parseFloat(m[1]) * 100) }
                     else if (k === "MIC") { root.micMuted = v.includes("[MUTED]"); const m = v.match(/Volume:\s*([0-9.]+)/); if (m) root.micPct = Math.round(parseFloat(m[1]) * 100) }
                     else if (k === "BR" && !isNaN(parseInt(v, 10))) root.brightPct = parseInt(v, 10)
-                    else if (k === "NL") root.nightLightOn = v === "1"
-                    else if (k === "WR" && v) root.wifiRadio = v === "enabled"
-                    else if (k === "WS") { root.wifiSsid = v; root.wifiConnected = v.length > 0 }
-                    else if (k === "BT") root.btPowered = v === "yes"
+                    else if (k === "NL" && !root.isGuarded("nl")) root.nightLightOn = v === "1"
+                    else if (k === "WR" && v && !root.isGuarded("wifi")) root.wifiRadio = v === "enabled"
+                    else if (k === "WS" && !root.isGuarded("wifi")) { root.wifiSsid = v; root.wifiConnected = v.length > 0 }
+                    else if (k === "BT" && !root.isGuarded("bt")) root.btPowered = v === "yes"
                     else if (k === "BAT") root.batPct = isNaN(parseInt(v, 10)) ? -1 : parseInt(v, 10)
                     else if (k === "BST") root.batStatus = v
-                    else if (k === "PP" && v) root.powerProfile = v
-                    else if (k === "CAF") root.caffeineOn = v === "1"
+                    else if (k === "PP" && v && !root.isGuarded("pp")) root.powerProfile = v
+                    else if (k === "CAF" && !root.isGuarded("caf")) root.caffeineOn = v === "1"
                     else if (k === "WP" && v) root.wallpaperPath = v.replace(/^~/, Quickshell.env("HOME"))
                 }
             }

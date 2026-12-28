@@ -12,7 +12,7 @@ Rectangle {
     property color activeColor: Theme.accent
     property color inactiveColor: Theme.surfaceContainerHigh
     property color activeTextColor: Theme.fgOnPrimary
-    property color inactiveTextColor: "#ffffff"
+    property color inactiveTextColor: Theme.fg
     signal toggled()
 
     Layout.preferredWidth: pillWidth

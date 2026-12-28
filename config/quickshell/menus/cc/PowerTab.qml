@@ -74,7 +74,7 @@ ColumnLayout {
         Repeater {
             model: [
                 { l: "Lock", i: "󰌾", c: "qs ipc call lock lock", d: false },
-                { l: "Log Out", i: "󰍃", c: "if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && command -v hyprctl >/dev/null 2>&1; then hyprctl dispatch exit; else loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || loginctl terminate-user \"$USER\"; fi", d: false },
+                { l: "Log Out", i: "󰍃", c: "if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && command -v hyprctl >/dev/null 2>&1; then hyprctl dispatch 'hl.dsp.exit()'; else loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || loginctl terminate-user \"$USER\"; fi", d: false },
                 { l: "Reboot", i: "󰜉", c: "systemctl reboot", d: false },
                 { l: "Shutdown", i: "󰐥", c: "systemctl poweroff", d: true }
             ]

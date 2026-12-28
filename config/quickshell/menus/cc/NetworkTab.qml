@@ -27,7 +27,7 @@ ColumnLayout {
             Text { anchors.centerIn: parent; text: cc.wifiScanning ? "..." : "Scan"; font.family: Theme.fontFamily; font.pixelSize: 11; color: Theme.fg }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.scanWifi() }
         }
-        TogglePill { active: cc.wifiRadio; onToggled: cc.runCmd("nmcli radio wifi " + (cc.wifiRadio ? "off" : "on")) }
+        TogglePill { active: cc.wifiRadio; onToggled: cc.toggleWifi() }
     }
 
     ListView {

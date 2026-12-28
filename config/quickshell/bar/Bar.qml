@@ -367,7 +367,11 @@ PanelWindow {
                     BarSlot {
                         hPad: 4; anchors.verticalCenter: parent.verticalCenter
                         onClicked: (mouse) => {
-                            if (mouse.button === Qt.RightButton) bar.runAction("nmcli radio wifi " + (bar.wifiRadio ? "off" : "on"), true)
+                            if (mouse.button === Qt.RightButton) {
+                                if (bar.controlCenter) bar.controlCenter.toggleWifi()
+                                else bar.runAction("nmcli radio wifi " + (bar.wifiRadio ? "off" : "on"), true)
+                                slowRefreshTimer.restart()
+                            }
                             else if (mouse.button === Qt.MiddleButton) bar.togglePopup("network")
                             else bar.togglePopup("wifi")
                         }
@@ -382,7 +386,11 @@ PanelWindow {
                     BarSlot {
                         hPad: 4; anchors.verticalCenter: parent.verticalCenter
                         onClicked: (mouse) => {
-                            if (mouse.button === Qt.RightButton) bar.runAction("bluetoothctl power " + (bar.btOn ? "off" : "on"), true)
+                            if (mouse.button === Qt.RightButton) {
+                                if (bar.controlCenter) bar.controlCenter.toggleBt()
+                                else bar.runAction("bluetoothctl power " + (bar.btOn ? "off" : "on"), true)
+                                slowRefreshTimer.restart()
+                            }
                             else bar.togglePopup("bluetooth")
                         }
                         Text {

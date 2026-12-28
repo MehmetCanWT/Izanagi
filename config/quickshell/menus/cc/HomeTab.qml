@@ -210,9 +210,9 @@ ColumnLayout {
                                 else if (id === "pp") cc.activeTab = "power"
                                 return
                             }
-                            if (id === "wifi") cc.runCmd("nmcli radio wifi " + (cc.wifiRadio ? "off" : "on"))
+                            if (id === "wifi") cc.toggleWifi()
                             else if (id === "caffeine") cc.toggleCaffeine()
-                            else if (id === "bt") cc.runCmd("bluetoothctl power " + (cc.btPowered ? "off" : "on"))
+                            else if (id === "bt") cc.toggleBt()
                             else if (id === "nl") cc.setNightLight(!cc.nightLightOn, cc.nightTemp)
                             else if (id === "dnd") { if (cc.notifRef) cc.notifRef.dnd = !cc.notifRef.dnd; else cc.dndOn = !cc.dndOn }
                             else if (id === "pp") cc.cycleProfile()
