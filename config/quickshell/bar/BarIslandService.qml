@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import ".."
+import "../services/MprisUtils.js" as MprisUtils
 
 Scope {
     id: svc
@@ -13,16 +14,7 @@ Scope {
     property string refreshText: "144Hz"
     property string activeProfile: "stable"
 
-    readonly property var player: {
-        const list = Mpris.players.values
-        for (let i = 0; i < list.length; i++) {
-            if (list[i] && list[i].isPlaying && (list[i].trackTitle || "").length > 0) return list[i]
-        }
-        for (let i = 0; i < list.length; i++) {
-            if (list[i] && (list[i].trackTitle || "").length > 0) return list[i]
-        }
-        return null
-    }
+    readonly property var player: MprisUtils.pickActivePlayer(Mpris.players.values)
     readonly property bool hasMedia: !gameMode && player !== null
     readonly property bool isPlaying: hasMedia && player.isPlaying
     readonly property string trackTitle: player ? (player.trackTitle || "").trim() : ""
@@ -37,48 +29,7 @@ Scope {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     }
 
-    function focusPlayer() {
-        const p = svc.player
-        if (!p) return
-        const desktop = (p.desktopEntry || "").trim().toLowerCase()
-        const ident = (p.identity || "").trim().toLowerCase()
-        const title = (p.trackTitle || "").trim().toLowerCase().slice(0, 20)
-
-        Hyprland.refreshToplevels()
-        const list = Hyprland.toplevels ? Hyprland.toplevels.values : []
-        const pick = fn => {
-            for (let i = 0; i < list.length; i++) {
-                const t = list[i]
-                if (t && fn(t)) return t
-            }
-            return null
-        }
-        const clsOf = t => {
-            const a = (t.wayland && t.wayland.appId) ? String(t.wayland.appId) : ""
-            const b = (t.lastIpcObject && t.lastIpcObject.class) ? String(t.lastIpcObject.class) : ""
-            const c = (t.lastIpcObject && t.lastIpcObject.initialClass) ? String(t.lastIpcObject.initialClass) : ""
-            return (a + " " + b + " " + c).toLowerCase()
-        }
-        const ttlOf = t => String(t.title || (t.lastIpcObject && t.lastIpcObject.title) || "").toLowerCase()
-
-        const match =
-            (desktop && pick(t => clsOf(t).includes(desktop))) ||
-            (ident && pick(t => clsOf(t).includes(ident))) ||
-            (desktop && pick(t => ttlOf(t).includes(desktop))) ||
-            (ident && pick(t => ttlOf(t).includes(ident))) ||
-            (title && pick(t => ttlOf(t).includes(title)))
-
-        if (match && match.address) {
-            const addr = String(match.address)
-            const hex = addr.startsWith("0x") ? addr : ("0x" + addr)
-            const tws = match.workspace ? match.workspace.id : (match.lastIpcObject && match.lastIpcObject.workspace ? match.lastIpcObject.workspace.id : -1)
-            const fw = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1
-            if (tws > 0 && tws !== fw) Hyprland.dispatch("hl.dsp.focus({ workspace = " + tws + " })")
-            Hyprland.dispatch('hl.dsp.focus({ window = "address:' + hex + '" })')
-        } else if (p.canRaise) {
-            p.raise()
-        }
-    }
+    function focusPlayer() { MprisUtils.focusPlayer(svc.player, Hyprland) }
 
     function updateRefreshText() {
         const monitor = Hyprland.focusedMonitor
@@ -88,7 +39,7 @@ Scope {
     }
 
     FileView {
-        path: "/tmp/izanagi-gamemode"
+        path: Theme.runtimeDir + "/izanagi-gamemode"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -100,7 +51,7 @@ Scope {
     }
 
     FileView {
-        path: "/tmp/izanagi-game-profile"
+        path: Theme.runtimeDir + "/izanagi-game-profile"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

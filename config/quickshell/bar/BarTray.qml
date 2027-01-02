@@ -9,7 +9,7 @@ Row {
     required property var anchorWindow
     property bool drawerOpen: false
     property var pinnedNames: ["antigravity", "cachy-update"]
-    readonly property string statePath: Quickshell.env("HOME") + "/.local/state/izanagi/tray_pinned.json"
+    readonly property string statePath: Theme.stateDir + "/tray_pinned.json"
     visible: SystemTray.items.values.length > 0
     spacing: 8
 

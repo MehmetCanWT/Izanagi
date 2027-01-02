@@ -30,7 +30,7 @@ Item {
         blur: 18
         spread: 1
         offset: Qt.vector2d(0, 5)
-        color: "#77000000"
+        color: Theme.shadowColor
     }
 
     Rectangle {

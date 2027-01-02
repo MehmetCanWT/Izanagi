@@ -2,11 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import ".."
+import "../services/MprisUtils.js" as MprisUtils
 
 Scope {
     id: svc
     readonly property var allowedIds: ["sonata", "spotify", "spotify_player", "ncspot", "youtube-music", "youtubemusic", "ytmdesktop", "pear-desktop", "mpd", "elisa", "amberol", "cider", "feishin", "tidal-hifi", "harmonoid", "lollypop", "rhythmbox", "cmus"]
-    readonly property string sonataRuntimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string sonataRuntimeDir: Theme.runtimeDir
 
     readonly property var player: {
         const list = Mpris.players.values
@@ -82,13 +84,7 @@ Scope {
 
     onPlayerChanged: svc.posSec = (svc.player && svc.player.position > 0) ? svc.player.position : 0
 
-    function fmtTime(sec) {
-        if (!sec || sec < 0) return "0:00"
-        const s = Math.floor(sec)
-        const m = Math.floor(s / 60)
-        const r = s % 60
-        return m + ":" + (r < 10 ? "0" + r : r)
-    }
+    function fmtTime(sec) { return MprisUtils.fmtTime(sec) }
 
     function mediaCmd(arg) {
         if (!svc.player) return

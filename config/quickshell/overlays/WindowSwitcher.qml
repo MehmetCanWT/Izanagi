@@ -73,7 +73,7 @@ Scope {
     PanelWindow {
         visible: root.open
         anchors { top: true; bottom: true; left: true; right: true }
-        color: "#66000000"
+        color: Theme.scrimBg
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -86,7 +86,7 @@ Scope {
             blur: 28
             spread: 2
             offset: Qt.vector2d(0, 8)
-            color: Qt.rgba(0, 0, 0, 0.50)
+            color: Theme.shadowColor
         }
 
         Rectangle {

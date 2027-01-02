@@ -33,7 +33,7 @@ Scope {
     }
 
     FileView {
-        path: "/tmp/izanagi-gamemode"
+        path: Theme.runtimeDir + "/izanagi-gamemode"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

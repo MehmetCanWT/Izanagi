@@ -12,9 +12,9 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config"
 
 PKGS=(
     hyprland quickshell matugen hyprlock hypridle hyprpaper hyprsunset hyprpicker
-    adw-gtk-theme swayimg jq cliphist wl-clipboard brightnessctl playerctl
-    grim slurp wf-recorder gamemode mangohud libvips power-profiles-daemon
-    gnome-keyring libsecret gcr-4
+    adw-gtk-theme breeze-icons swayimg jq cliphist wl-clipboard brightnessctl playerctl
+    grim slurp wf-recorder gamemode mangohud libvips imagemagick power-profiles-daemon
+    gnome-keyring libsecret gcr-4 xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
 )
 if command -v pacman >/dev/null 2>&1; then
     sudo pacman -S --needed "${PKGS[@]}"

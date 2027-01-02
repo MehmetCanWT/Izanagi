@@ -9,11 +9,11 @@ hl.config({
     },
     decoration = {
         shadow = {
-            color = "0xaa{{colors.shadow.default.hex_stripped}}",
+            color = 0xaa{{colors.shadow.default.hex_stripped}},
         },
     },
     misc = {
-        background_color = "0x{{colors.surface_container_lowest.default.hex_stripped}}",
+        background_color = 0x{{colors.surface_container_lowest.default.hex_stripped}},
     },
 })
 

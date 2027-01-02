@@ -128,7 +128,7 @@ ColumnLayout {
             interactive: true
             active: modelData.connected
             baseColor: modelData.connected ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.20) : Theme.ccCardBg
-            onClicked: root.cc.runCmd("bluetoothctl " + (modelData.connected ? "disconnect " : "connect ") + modelData.mac)
+            onClicked: root.cc.runArgs(["bluetoothctl", modelData.connected ? "disconnect" : "connect", modelData.mac])
 
             RowLayout {
                 Layout.fillWidth: true

@@ -45,6 +45,7 @@ Scope {
         if (act.includes("e-1")) return "Previous Workspace"
         if (act.includes("screenshot.sh region")) return "Screenshot Region"
         if (act.includes("screenshot.sh full")) return "Screenshot Fullscreen"
+        if (act.includes("pick-color")) return "Pick Screen Color"
         if (act.includes("AUDIO_SINK") && act.includes("5%+")) return "Volume +5%"
         if (act.includes("AUDIO_SINK") && act.includes("5%-")) return "Volume -5%"
         if (act.includes("AUDIO_SINK") && act.includes("toggle")) return "Mute Speaker"
@@ -58,9 +59,9 @@ Scope {
     }
 
     function catFor(keys, desc) {
-        if (/^(XF86|Print|SHIFT \+ Print|ALT \+ Print)/.test(keys) || /workspace|Track|Volume|Brightness|Mute|Screenshot|Record|Play/i.test(desc)) return 3
+        if (/^(XF86|Print|SHIFT \+ Print|ALT \+ Print)/.test(keys) || /workspace|Track|Volume|Brightness|Mute|Screenshot|Pick Screen Color|Record|Play/i.test(desc)) return 3
         if (/^(Focus|Swap)/.test(desc)) return 2
-        if (/Window|Floating|Fullscreen|Pseudo|Split|Desktop|Scratchpad|Overview|Mouse|Drag/.test(desc)) return 1
+        if (/Window|Floating|Fullscreen|Pseudo|Split|Desktop|Scratchpad|Overview|Mouse|Drag|Game Mode/.test(desc)) return 1
         return 0
     }
 
@@ -70,7 +71,8 @@ Scope {
             { keys: "SUPER + 1..0", desc: "Switch to workspace 1-10", cat: 3 },
             { keys: "SUPER + SHIFT + 1..0", desc: "Move to workspace 1-10", cat: 3 },
             { keys: "SUPER + Drag", desc: "Move / Resize window", cat: 1 },
-            { keys: "SUPER + F", desc: "Smart Fullscreen", cat: 1 }
+            { keys: "SUPER + F", desc: "Smart Fullscreen", cat: 1 },
+            { keys: "SUPER + ALT + G", desc: "Toggle Game Mode", cat: 1 }
         ]
         for (const it of items) seenKeys[it.keys] = true
         for (const rawLine of src.split("\n")) {

@@ -33,11 +33,17 @@ QtObject {
     readonly property int barMarginSide: 8
     readonly property int barRadius: 10
 
+    // Standard XDG directories shared across services
+    readonly property string homeDir: Quickshell.env("HOME") || ""
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (homeDir + "/.local/state")) + "/izanagi"
+    readonly property string cacheDir: Quickshell.env("XDG_CACHE_HOME") || (homeDir + "/.cache")
+
     // Live Material You 3 palette loaded from colors.json
     property var palette: ({})
 
     property FileView colorsFile: FileView {
-        path: Quickshell.env("HOME") + "/.config/quickshell/colors.json"
+        path: theme.homeDir + "/.config/quickshell/colors.json"
         blockLoading: true
         watchChanges: true
         onFileChanged: reload()
@@ -45,7 +51,7 @@ QtObject {
             try {
                 theme.palette = JSON.parse(text())
             } catch (e) {
-                // Keep fallback palette on transient partial write
+                // Keep previous palette on transient partial write
             }
         }
     }
@@ -70,7 +76,6 @@ QtObject {
         const e = DesktopEntries.heuristicLookup(raw) || DesktopEntries.heuristicLookup(low)
         if (e && e.icon) cands.unshift(e.icon)
         else {
-            // Fallback: match desktop entries by id, startupClass, or name
             const apps = [...DesktopEntries.applications.values]
             for (let i = 0; i < apps.length; i++) {
                 const a = apps[i]
@@ -100,9 +105,11 @@ QtObject {
     readonly property color secondary: c("secondary", "#b4befe")
     readonly property color fgOnSecondary: c("on_secondary", "#11111b")
     readonly property color secondaryContainer: c("secondary_container", "#313244")
+    readonly property color fgOnSecondaryContainer: c("on_secondary_container", "#cdd6f4")
     readonly property color tertiary: c("tertiary", "#cba6f7")
     readonly property color fgOnTertiary: c("on_tertiary", "#11111b")
     readonly property color tertiaryContainer: c("tertiary_container", "#45475a")
+    readonly property color fgOnTertiaryContainer: c("on_tertiary_container", "#cdd6f4")
 
     readonly property color background: c("background", "#11111b")
     readonly property color surface: c("surface", "#181825")
@@ -119,9 +126,27 @@ QtObject {
     readonly property color outline: c("outline", "#6c7086")
     readonly property color outlineVariant: c("outline_variant", "#45475a")
     readonly property color error: c("error", "#f38ba8")
+    readonly property color fgOnError: c("on_error", "#11111b")
+    readonly property color errorContainer: c("error_container", "#93000a")
+    readonly property color fgOnErrorContainer: c("on_error_container", "#ffdad6")
+    readonly property color inverseSurface: c("inverse_surface", "#cdd6f4")
+    readonly property color inverseOnSurface: c("inverse_on_surface", "#181825")
+    readonly property color inversePrimary: c("inverse_primary", "#4c6ef5")
+    readonly property color scrim: c("scrim", "#000000")
 
-    // Adaptive solid Material You surface tokens (clean Dark & Light modes)
+    // Adaptive Dark & Light Material You surface & overlay tokens
     readonly property bool isDarkPalette: background.hslLightness < 0.5
+    readonly property color scrimBg: Qt.rgba(scrim.r, scrim.g, scrim.b, isDarkPalette ? 0.45 : 0.28)
+    readonly property color shadowColor: Qt.rgba(0, 0, 0, isDarkPalette ? 0.48 : 0.20)
+    readonly property color gameAccent: isDarkPalette ? "#4ade80" : "#15803d"
+    readonly property color gameSurfaceBg: isDarkPalette ? Qt.rgba(0.06, 0.14, 0.10, 0.96) : Qt.rgba(0.86, 0.98, 0.91, 0.96)
+    readonly property color overlayText: isDarkPalette ? "#ffffff" : fg
+    readonly property color overlayTextDim: isDarkPalette ? "#e6ffffff" : fgDim
+    readonly property color overlayTextOutline: isDarkPalette ? "#cc000000" : "#99ffffff"
+    readonly property color subtleBorder: isDarkPalette ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.18)
+    readonly property color subtleHover: isDarkPalette ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
+    readonly property color swatchSelectedBorder: isDarkPalette ? "#ffffff" : fg
+
     readonly property color glassBg: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.96)
     readonly property color glassElevated: Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, 0.98)
     readonly property color glassRim: outlineVariant
@@ -131,14 +156,12 @@ QtObject {
     readonly property color glassTrackBg: isDarkPalette ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.14)
     readonly property color glassWidgetBg: "transparent"
     readonly property color glassPrimaryHi: primary
-    readonly property color gameAccent: isDarkPalette ? "#4ade80" : "#15803d"
     readonly property var m3Spring: [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]
 
-    // Semantic aliases used across Bar & Control Center (solid surface for zero-seam bar merges)
+    // Semantic aliases used across Bar & Control Center
     readonly property color barBackground: surfaceContainer
     readonly property color barBorder: primary
     readonly property color capsuleBg: surfaceContainerHigh
-    // Control Center surface tokens (matched to barBackground for seamless merged menus)
     readonly property color ccPanelBg: surfaceContainer
     readonly property color ccPanelBorder: primary
     readonly property color ccRailBg: surfaceContainerLow
@@ -150,10 +173,10 @@ QtObject {
     readonly property color bg: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, 0.94)
     readonly property color panelBackground: surfaceContainer
     readonly property color panelHover: Qt.rgba(primary.r, primary.g, primary.b, 0.18)
-    readonly property color panelAccent: c("panel_accent", "#f0b782")
-    readonly property color panelBorder: Qt.rgba(panelAccent.r, panelAccent.g, panelAccent.b, 0.32)
+    readonly property color panelAccent: primary
+    readonly property color panelBorder: Qt.rgba(primary.r, primary.g, primary.b, 0.32)
     readonly property color sliderTrack: Qt.rgba(fg.r, fg.g, fg.b, 0.16)
-    readonly property color sliderThumb: c("slider_thumb", "#fff7ed")
+    readonly property color sliderThumb: isDarkPalette ? fg : surfaceContainerLowest
     readonly property color surfaceAlt: surfaceContainerHigh
     readonly property color text: fg
     readonly property color textDim: fgDim

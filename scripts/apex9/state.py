@@ -61,6 +61,14 @@ def stop_daemon() -> None:
         with open(PID_PATH, "r", encoding="utf-8") as f:
             pid = int(f.read().strip())
         if pid != os.getpid():
+            try:
+                with open(f"/proc/{pid}/cmdline", "rb") as cf:
+                    cmdline = cf.read().decode("utf-8", errors="ignore")
+                if "apex9" not in cmdline:
+                    pid = None
+            except OSError:
+                pid = None
+        if pid is not None and pid != os.getpid():
             os.kill(pid, signal.SIGTERM)
             for _ in range(15):
                 try:

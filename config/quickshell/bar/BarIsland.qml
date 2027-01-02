@@ -36,7 +36,7 @@ Rectangle {
     implicitWidth: svc.gameMode ? gameTargetWidth : mediaTargetWidth
     radius: 15
     color: svc.gameMode
-        ? (Theme.isDarkPalette ? Qt.rgba(0.06, 0.14, 0.10, 0.96) : Qt.rgba(0.86, 0.98, 0.91, 0.96))
+        ? Theme.gameSurfaceBg
         : (pillHover.hovered ? Theme.surfaceContainerHigh : Theme.surfaceContainer)
     border.width: 1
     border.color: svc.gameMode ? Theme.gameAccent : ((island.mediaOpen || pillHover.hovered) ? Theme.primary : Theme.outlineVariant)

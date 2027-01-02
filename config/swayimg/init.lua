@@ -1,61 +1,39 @@
--- swayimg configuration (Izanagi)
+-- swayimg v5.7+ configuration (Izanagi)
 
--- Automatically load all images in the same directory when opening a file
+-- General & image list defaults
+swayimg.antialiasing = true
+swayimg.exif_orientation = true
 swayimg.imagelist.adjacent = true
 swayimg.imagelist.order = "numeric"
+swayimg.imagelist.fsmon = true
 swayimg.viewer.loop = true
 swayimg.text.visible = false
 
--- Navigate previous/next image with Left/Right arrows (plus Space, h/l, PgUp/PgDn)
-swayimg.viewer.on_key("Right", function()
-  swayimg.viewer.open("next")
-end)
+local function bind_viewer_nav(keys, dir)
+  for _, key in ipairs(keys) do
+    swayimg.viewer.on_key(key, function()
+      swayimg.viewer.open(dir)
+    end)
+  end
+end
 
-swayimg.viewer.on_key("Left", function()
-  swayimg.viewer.open("prev")
-end)
+-- Navigate previous/next image (arrows, vim, Space, 60% WASD)
+bind_viewer_nav({ "Right", "l", "Space", "d" }, "next")
+bind_viewer_nav({ "Left", "h", "a" }, "prev")
 
-swayimg.viewer.on_key("l", function()
-  swayimg.viewer.open("next")
-end)
-
-swayimg.viewer.on_key("h", function()
-  swayimg.viewer.open("prev")
-end)
-
-swayimg.viewer.on_key("Space", function()
-  swayimg.viewer.open("next")
-end)
-
--- WASD navigation (60% keyboard friendly)
-swayimg.viewer.on_key("d", function()
-  swayimg.viewer.open("next")
-end)
-
-swayimg.viewer.on_key("a", function()
-  swayimg.viewer.open("prev")
-end)
-
+-- Zoom with W / S (60% keyboard friendly)
 swayimg.viewer.on_key("w", function()
-  swayimg.viewer.scale = swayimg.viewer.scale + swayimg.viewer.scale / 10
+  swayimg.viewer.scale = swayimg.viewer.scale * 1.1
 end)
 
 swayimg.viewer.on_key("s", function()
-  swayimg.viewer.scale = swayimg.viewer.scale - swayimg.viewer.scale / 10
+  swayimg.viewer.scale = swayimg.viewer.scale * 0.9
 end)
 
-swayimg.gallery.on_key("a", function()
-  swayimg.gallery.select("left")
-end)
-
-swayimg.gallery.on_key("d", function()
-  swayimg.gallery.select("right")
-end)
-
-swayimg.gallery.on_key("w", function()
-  swayimg.gallery.select("up")
-end)
-
-swayimg.gallery.on_key("s", function()
-  swayimg.gallery.select("down")
-end)
+-- Gallery WASD navigation
+local gallery_nav = { a = "left", d = "right", w = "up", s = "down" }
+for key, dir in pairs(gallery_nav) do
+  swayimg.gallery.on_key(key, function()
+    swayimg.gallery.select(dir)
+  end)
+end

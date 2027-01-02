@@ -1,5 +1,6 @@
 @import url("colors.css");
 
+/* Hide CSD window controls on tiling Wayland WM (paired with gtk-decoration-layout=:) */
 headerbar windowcontrols,
 headerbar .titlebutton,
 .titlebar .titlebutton,
@@ -9,5 +10,31 @@ windowcontrols {
     padding: 0;
     margin: 0;
     border: none;
+    background: transparent;
+    box-shadow: none;
     opacity: 0;
+}
+
+/* Subtle Material 3 rounding and crisp borders matching Izanagi shell */
+headerbar {
+    border-bottom: 1px solid @headerbar_border_color;
+    box-shadow: none;
+}
+
+popover,
+popover.background,
+menu {
+    border-radius: 12px;
+    border: 1px solid @borders;
+}
+
+scrollbar slider {
+    min-width: 6px;
+    min-height: 6px;
+    border-radius: 999px;
+}
+
+entry:focus,
+spinbutton:focus-within {
+    border-color: @accent_bg_color;
 }

@@ -60,18 +60,22 @@ local function is_game_window(w)
     return false
 end
 
+local runtime_dir = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
+local gamemode_state_path = runtime_dir .. "/izanagi-gamemode"
+local game_profile_state_path = runtime_dir .. "/izanagi-game-profile"
+
 local function write_profile_state(name)
-    local f = io.open("/tmp/izanagi-game-profile", "w")
+    local f = io.open(game_profile_state_path, "w")
     if f then f:write(name .. "\n"); f:close() end
 end
 
 local function write_state(on)
-    local f = io.open("/tmp/izanagi-gamemode", "w")
+    local f = io.open(gamemode_state_path, "w")
     if f then f:write(on and "1\n" or "0\n"); f:close() end
 end
 
 local function read_state()
-    local f = io.open("/tmp/izanagi-gamemode", "r")
+    local f = io.open(gamemode_state_path, "r")
     if not f then return nil end
     local v = f:read("*l")
     f:close()
@@ -159,9 +163,13 @@ IZ_GAMEMODE = {
     setProfile = function(name)
         if not profiles[name] then return false end
         active_profile = name
-        os.execute("mkdir -p '" .. state_dir:gsub("'", "'\\''") .. "'")
         local f = io.open(profile_default_path, "w")
-        if f then f:write(name .. "\n"); f:close() end
+        if not f then
+            hl.exec_cmd("mkdir -p '" .. state_dir:gsub("'", "'\\''") .. "' && printf '%s\\n' '" .. name .. "' > '" .. profile_default_path:gsub("'", "'\\''") .. "'")
+        else
+            f:write(name .. "\n")
+            f:close()
+        end
         if active then
             local p = profiles[name]
             local tearing = p.tearing

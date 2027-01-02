@@ -103,8 +103,8 @@ ColumnLayout {
 
     Repeater {
         model: [
-            { title: "OUTPUT DEVICES", items: root.cc.audioSinks, def: root.cc.defaultSink, col: Theme.primary, iconOn: "󰕾", iconOff: "󰓃", cmd: "pactl set-default-sink " },
-            { title: "INPUT DEVICES", items: root.cc.audioSources, def: root.cc.defaultSource, col: Theme.secondary, iconOn: "󰍬", iconOff: "󰍭", cmd: "pactl set-default-source " }
+            { title: "OUTPUT DEVICES", items: root.cc.audioSinks, def: root.cc.defaultSink, col: Theme.primary, iconOn: "󰕾", iconOff: "󰓃", pactlCmd: "set-default-sink" },
+            { title: "INPUT DEVICES", items: root.cc.audioSources, def: root.cc.defaultSource, col: Theme.secondary, iconOn: "󰍬", iconOff: "󰍭", pactlCmd: "set-default-source" }
         ]
         delegate: ColumnLayout {
             id: group
@@ -126,7 +126,7 @@ ColumnLayout {
                     active: isCurrent
                     activeBorderColor: group.modelData.col
                     baseColor: isCurrent ? Qt.rgba(group.modelData.col.r, group.modelData.col.g, group.modelData.col.b, 0.20) : Theme.ccCardBg
-                    onClicked: root.cc.runCmd(group.modelData.cmd + "'" + modelData.name.replace(/'/g, "'\\''") + "'")
+                    onClicked: root.cc.runArgs(["pactl", group.modelData.pactlCmd, modelData.name])
 
                     RowLayout {
                         Layout.fillWidth: true

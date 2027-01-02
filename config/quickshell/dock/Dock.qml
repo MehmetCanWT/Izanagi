@@ -47,7 +47,8 @@ Scope {
         visible: root.revealed || dockPill.opacity > 0.01
         anchors { bottom: true }
         margins { bottom: 14 }
-        implicitWidth: Math.max(dockRow.implicitWidth + 44, tooltipPill.implicitWidth + 24)
+        readonly property int maxDockW: (dockWin.screen && dockWin.screen.width > 0) ? (dockWin.screen.width - 24) : 1600
+        implicitWidth: Math.min(maxDockW, Math.max(dockRow.implicitWidth + 44, tooltipPill.implicitWidth + 24))
         implicitHeight: root.iconSize + 68
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
@@ -83,7 +84,7 @@ Scope {
             blur: 18
             spread: 1
             offset: Qt.vector2d(0, 4)
-            color: Qt.rgba(0, 0, 0, (Theme.isDarkPalette ? 0.45 : 0.22) * dockPill.opacity)
+            color: Qt.rgba(Theme.shadowColor.r, Theme.shadowColor.g, Theme.shadowColor.b, Theme.shadowColor.a * dockPill.opacity)
             transform: Translate { y: dockSlide.y }
         }
 

@@ -142,9 +142,9 @@ Scope {
 
                 Rectangle {
                     Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 17
-                    color: prevMa.containsMouse ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.30) : Qt.rgba(0, 0, 0, 0.35)
-                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.25)
-                    Text { anchors.centerIn: parent; text: "󰒮"; font.family: Theme.fontFamily; font.pixelSize: 14; color: "#ffffff" }
+                    color: prevMa.containsMouse ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.30) : Theme.glassBg
+                    border.width: 1; border.color: Theme.subtleBorder
+                    Text { anchors.centerIn: parent; text: "󰒮"; font.family: Theme.fontFamily; font.pixelSize: 14; color: Theme.fg }
                     MouseArea { id: prevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: svc.mediaCmd("previous") }
                 }
 
@@ -157,9 +157,9 @@ Scope {
 
                 Rectangle {
                     Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 17
-                    color: nextMa.containsMouse ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.30) : Qt.rgba(0, 0, 0, 0.35)
-                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.25)
-                    Text { anchors.centerIn: parent; text: "󰒭"; font.family: Theme.fontFamily; font.pixelSize: 14; color: "#ffffff" }
+                    color: nextMa.containsMouse ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.30) : Theme.glassBg
+                    border.width: 1; border.color: Theme.subtleBorder
+                    Text { anchors.centerIn: parent; text: "󰒭"; font.family: Theme.fontFamily; font.pixelSize: 14; color: Theme.fg }
                     MouseArea { id: nextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: svc.mediaCmd("next") }
                 }
             }

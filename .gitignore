@@ -4,6 +4,7 @@ config/quickshell/.qmlls.ini
 config/hypr/configs/theme.lua
 config/hypr/hyprpaper.conf
 config/hypr/hyprlock-colors.conf
+config/hypr/hyprtoolkit.conf
 config/ghostty/theme.ghostty
 config/gtk-3.0/colors.css
 config/gtk-4.0/colors.css

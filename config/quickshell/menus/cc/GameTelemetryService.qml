@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import "../.."
 
 Scope {
     id: svc
@@ -99,7 +100,7 @@ Scope {
     }
 
     FileView {
-        path: "/tmp/izanagi-gamemode"
+        path: Theme.runtimeDir + "/izanagi-gamemode"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -108,7 +109,7 @@ Scope {
     }
 
     FileView {
-        path: "/tmp/izanagi-game-profile"
+        path: Theme.runtimeDir + "/izanagi-game-profile"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

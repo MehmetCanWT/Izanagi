@@ -97,7 +97,7 @@ Scope {
             blur: 18
             spread: 1
             offset: Qt.vector2d(0, 4)
-            color: Qt.rgba(0, 0, 0, (Theme.isDarkPalette ? 0.48 : 0.20) * osdCard.opacity)
+            color: Qt.rgba(Theme.shadowColor.r, Theme.shadowColor.g, Theme.shadowColor.b, Theme.shadowColor.a * osdCard.opacity)
             transform: Translate { y: osdSlide.y }
         }
 

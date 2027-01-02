@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
@@ -26,6 +27,7 @@ PanelWindow {
         const cap = maxPanelHeight > 0 ? Math.min(maxPanelHeight, availableHeight) : availableHeight
         return Math.max(1, Math.min(cap, contentHeight))
     }
+    readonly property bool overflows: contentHeight > resolvedHeight
 
     readonly property real targetX: {
         const minX = 12
@@ -50,7 +52,7 @@ PanelWindow {
         blur: 24
         spread: 1
         offset: Qt.vector2d(0, 6)
-        color: Qt.rgba(0, 0, 0, (Theme.isDarkPalette ? 0.50 : 0.22) * card.opacity)
+        color: Qt.rgba(Theme.shadowColor.r, Theme.shadowColor.g, Theme.shadowColor.b, Theme.shadowColor.a * card.opacity)
         transform: Translate { y: slideTr.y }
     }
 
@@ -77,16 +79,27 @@ PanelWindow {
         MouseArea { anchors.fill: parent; onClicked: (mouse) => mouse.accepted = true }
         Keys.onEscapePressed: popup.closeRequested()
 
-        ColumnLayout {
-            id: col
-            anchors {
-                left: parent.left
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-                leftMargin: popup.pad
-                rightMargin: popup.pad
+        Flickable {
+            id: scrollArea
+            anchors.fill: parent
+            clip: true
+            interactive: popup.overflows
+            contentWidth: width
+            contentHeight: popup.contentHeight
+            boundsBehavior: Flickable.StopAtBounds
+
+            ScrollBar.vertical: ScrollBar {
+                policy: popup.overflows ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                width: 4
             }
-            spacing: popup.spacing
+
+            ColumnLayout {
+                id: col
+                x: popup.pad
+                y: popup.pad
+                width: Math.max(1, scrollArea.width - popup.pad * 2)
+                spacing: popup.spacing
+            }
         }
     }
 }

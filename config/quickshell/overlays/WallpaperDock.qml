@@ -40,7 +40,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     color: modelData
                     border.width: dotFocus ? 3 : (sel ? 2 : 1)
-                    border.color: sel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.28)
+                    border.color: sel ? Theme.swatchSelectedBorder : Theme.subtleBorder
                     Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
@@ -57,14 +57,14 @@ Rectangle {
             visible: dock.swatches.length > 0
             Layout.preferredWidth: 1
             Layout.preferredHeight: 20
-            color: Qt.rgba(1, 1, 1, 0.22)
+            color: Theme.subtleBorder
         }
 
         Rectangle {
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             radius: 16
-            color: diceMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+            color: diceMa.containsMouse ? Theme.subtleHover : "transparent"
             Text {
                 anchors.centerIn: parent
                 text: "󰒝"

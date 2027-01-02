@@ -124,10 +124,7 @@ ColumnLayout {
             interactive: true
             active: modelData.active
             baseColor: modelData.active ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.20) : Theme.ccCardBg
-            onClicked: {
-                const s = modelData.ssid.replace(/'/g, "'\\''")
-                root.cc.runCmd(modelData.active ? `nmcli connection down id '${s}'` : `nmcli dev wifi connect '${s}'`)
-            }
+            onClicked: root.cc.runArgs(modelData.active ? ["nmcli", "connection", "down", "id", modelData.ssid] : ["nmcli", "dev", "wifi", "connect", modelData.ssid])
 
             RowLayout {
                 Layout.fillWidth: true

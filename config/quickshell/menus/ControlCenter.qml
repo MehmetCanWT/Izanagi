@@ -114,7 +114,7 @@ Scope {
             blur: 20
             spread: 1
             offset: Qt.vector2d(0, 6)
-            color: Qt.rgba(0, 0, 0, (Theme.isDarkPalette ? 0.48 : 0.20) * card.opacity)
+            color: Qt.rgba(Theme.shadowColor.r, Theme.shadowColor.g, Theme.shadowColor.b, Theme.shadowColor.a * card.opacity)
             transform: Translate { y: cardSlide.y }
         }
 

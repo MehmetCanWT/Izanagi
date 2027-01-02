@@ -1,13 +1,14 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import ".."
 
 Scope {
     id: svc
     property string query: ""
     property var allItems: []
     property var filteredItems: []
-    readonly property string thumbDir: Quickshell.env("HOME") + "/.cache/cliphist-thumbs"
+    readonly property string thumbDir: Theme.cacheDir + "/cliphist-thumbs"
 
     signal refreshed()
 
@@ -34,7 +35,7 @@ Scope {
     }
 
     function wipeAll() {
-        Quickshell.execDetached(["sh", "-c", "cliphist wipe && rm -rf \"$HOME/.cache/cliphist-thumbs\"/*"])
+        Quickshell.execDetached(["sh", "-c", "cliphist wipe && rm -rf \"${XDG_CACHE_HOME:-$HOME/.cache}/cliphist-thumbs\"/*"])
         allItems = []
         filteredItems = []
     }
@@ -85,6 +86,4 @@ Scope {
             }
         }
     }
-
-    Process { id: actionProc }
 }

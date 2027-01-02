@@ -105,7 +105,7 @@ ColumnLayout {
                 active: svc.selectedProfile === modelData.id
                 activeBg: Theme.primaryContainer
                 activeFg: Theme.fgOnPrimaryContainer
-                activeSubFg: Theme.fgDim
+                activeSubFg: Qt.rgba(Theme.fgOnPrimaryContainer.r, Theme.fgOnPrimaryContainer.g, Theme.fgOnPrimaryContainer.b, 0.80)
                 padH: Theme.padXs + 2
                 padV: Theme.padSm
                 labelSize: Theme.fontSm

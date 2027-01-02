@@ -154,11 +154,31 @@ run_matugen_async() {
             --contrast "$contrast" \
             --resize-filter nearest >/dev/null 2>&1 || true
         if command -v gsettings >/dev/null 2>&1; then
+            is_light=0
             if [ "$mode" = "light" ]; then
+                is_light=1
+            elif [ "$mode" = "smart" ]; then
+                is_light="$(python3 - "$HOME/.config/quickshell/colors.json" <<'PY' 2>/dev/null || echo 0
+import json, sys
+try:
+    bg = json.load(open(sys.argv[1])).get("background", "#000000").lstrip("#")
+    r, g, b = int(bg[0:2], 16), int(bg[2:4], 16), int(bg[4:6], 16)
+    lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+    print(1 if lum >= 0.5 else 0)
+except Exception:
+    print(0)
+PY
+                )"
+            fi
+            if [ "$is_light" = "1" ]; then
                 gsettings set org.gnome.desktop.interface color-scheme "prefer-light" >/dev/null 2>&1 || true
+                gsettings set org.gnome.desktop.interface gtk-theme "" >/dev/null 2>&1 || true
+                sleep 0.05
                 gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3" >/dev/null 2>&1 || true
             else
                 gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" >/dev/null 2>&1 || true
+                gsettings set org.gnome.desktop.interface gtk-theme "" >/dev/null 2>&1 || true
+                sleep 0.05
                 gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark" >/dev/null 2>&1 || true
             fi
         fi

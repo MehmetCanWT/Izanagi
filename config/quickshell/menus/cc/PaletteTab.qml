@@ -36,8 +36,10 @@ ColumnLayout {
     }
 
     FileView {
-        path: Quickshell.env("HOME") + "/.local/state/izanagi/palette.json"
+        path: Theme.stateDir + "/palette.json"
+        watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             try {
                 const d = JSON.parse(text())
@@ -62,8 +64,6 @@ ColumnLayout {
             }
         }
     }
-
-    Process { id: applyProc }
 
     Timer {
         id: applyDebounce
@@ -112,7 +112,7 @@ ColumnLayout {
                     radius: Theme.radiusSm + 2
                     color: modelData
                     border.width: sel ? 2 : 1
-                    border.color: sel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.22)
+                    border.color: sel ? Theme.swatchSelectedBorder : Theme.subtleBorder
                     Text {
                         visible: sel
                         anchors.centerIn: parent
@@ -238,7 +238,7 @@ ColumnLayout {
                         radius: 6
                         color: modelData.col
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.25)
+                        border.color: Theme.subtleBorder
                     }
                     Text {
                         text: modelData.label

@@ -1,12 +1,8 @@
 @import url("colors.css");
 
-.navigation-sidebar > row:selected {
-    background-color: @accent_bg_color;
-    color: @accent_fg_color;
-    border-radius: 6px;
-}
-
+/* Hide CSD window controls on tiling Wayland WM (paired with gtk-decoration-layout=:) */
 headerbar windowcontrols,
+headerbar windowcontrols > button,
 headerbar .titlebutton,
 .titlebar .titlebutton,
 windowcontrols {
@@ -15,5 +11,40 @@ windowcontrols {
     padding: 0;
     margin: 0;
     border: none;
+    background: transparent;
+    box-shadow: none;
     opacity: 0;
+}
+
+/* Clean Libadwaita / GTK 4 accent & surface styling using modern CSS custom properties */
+.navigation-sidebar > row {
+    border-radius: 8px;
+    margin: 2px 6px;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.navigation-sidebar > row:selected {
+    background-color: var(--accent-bg-color);
+    color: var(--accent-fg-color);
+}
+
+.navigation-sidebar > row:selected:hover {
+    background-color: color-mix(in srgb, var(--accent-bg-color) 90%, var(--accent-fg-color));
+}
+
+popover.background > contents {
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+}
+
+scrollbar > range > trough > slider {
+    min-width: 6px;
+    min-height: 6px;
+    border-radius: 999px;
+}
+
+*:focus-visible {
+    outline-color: color-mix(in srgb, var(--accent-bg-color) 70%, transparent);
+    outline-width: 2px;
+    outline-offset: -2px;
 }

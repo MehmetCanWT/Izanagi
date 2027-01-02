@@ -117,8 +117,10 @@ ColumnLayout {
         }
     }
 
+    readonly property var groupedHistory: (root.cc.notifRef && root.cc.notifRef.groupedHistory) ? root.cc.notifRef.groupedHistory : (root.cc.notifHistory || [])
+
     Repeater {
-        model: root.cc.notifHistory
+        model: root.groupedHistory
         delegate: SurfaceCard {
             required property var modelData
             padH: Theme.padMd
@@ -139,12 +141,29 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                 }
+                Rectangle {
+                    visible: (modelData.count || 0) > 1
+                    Layout.preferredWidth: badgeTxt.implicitWidth + 10
+                    Layout.preferredHeight: 16
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: 8
+                    color: Theme.primary
+                    Text {
+                        id: badgeTxt
+                        anchors.centerIn: parent
+                        text: "×" + (modelData.count || 1)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontXs
+                        font.bold: true
+                        color: Theme.fgOnPrimary
+                    }
+                }
                 Text {
-                    visible: !!(modelData.time)
-                    text: modelData.time || ""
+                    visible: !!(modelData.appName || modelData.time)
+                    text: (modelData.appName ? (modelData.appName + (modelData.time ? " · " : "")) : "") + (modelData.time || "")
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontXs
-                    color: Theme.fgDim
+                    color: Theme.primary
                 }
             }
 
